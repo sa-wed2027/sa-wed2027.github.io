@@ -187,40 +187,78 @@ h2 {
   transform-origin: left bottom;
 }
 .balcony {
-  width: calc(104% + 32px);
-  bottom: -14px;
-  left: calc(-2% - 16px);
-  height: min(72vh, 46vw);
-  background: url(../assets/balcony.webp) center / 100% 100% no-repeat;
-  transform-origin: center bottom;
+  inset: -10px -16px;
+  transform-origin: 50% 42%;
 }
-.paged .balcony {
-  /* Anchor the stonework to the visible viewport, like the venue card. */
-  width: 106%;
-  left: -3%;
-  height: 62vh;
-  height: 62dvh;
-  bottom: calc(100% - var(--sky-bleed) - 100dvh - 6px);
-}
-.paged .balcony span {
-  /* A stone plinth beneath the rail, with the same paper grain as the cards. */
+/* Extend the straight upper shafts to leave sea visible above the rail.
+   Both slices meet 30% down the same transparent watercolor. */
+.balcony::before, .balcony::after {
+  content: "";
   position: absolute;
-  top: calc(100% - 1px);
-  left: 0;
-  width: 100%;
-  height: 180px;
-  background:
-    linear-gradient(#ac805e80, #fff5dd80 5px, transparent 7px, #95623c55 10px, transparent 24px),
-    linear-gradient(#ffe4b9cc, #f8d7aabb),
-    url(../assets/sea.webp) center top / cover;
+  inset: 0 0 53%;
+  background: url(assets/terrace.webp) center top / 100% 333.333% no-repeat;
+}
+.balcony::after {
+  inset: calc(47% - 1px) 0 0;
+  background-position: center bottom;
+  background-size: 100% 142.857%;
 }
 .table {
   width: calc(104% + 56px);
-  bottom: calc(-1% - 16px);
+  bottom: -10px;
   left: calc(-2% - 28px);
-  height: min(35vw, 60vh);
-  object-fit: fill; /* Always reach both sides, so the sea stays beyond the table. */
+  height: min(29vw, 44vh);
   transform-origin: center bottom;
+}
+.table img { width: 100%; height: 100%; }
+/* Anchor each flame to the painted wick so it moves with the table. */
+.flame {
+  position: absolute;
+  top: 36%;
+  height: 4.7%;
+  aspect-ratio: .36;
+  translate: -50% -100%;
+  transform-origin: center bottom;
+}
+.flame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 48% 48% / 78% 78% 22% 22%;
+  background: radial-gradient(ellipse at 50% 70%, white 18%, #fffbc2 47%, #ffb13b 78%);
+  box-shadow: 0 0 5px #ffae32;
+}
+.flame::before {
+  content: "";
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  translate: -50% -50%;
+  height: 580%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #fff8ac 3%, #ffbe4699 19%, #ff9a303d 45%, transparent);
+  z-index: -1;
+}
+.flame:nth-of-type(1) { left: 13.36%; top: 41.6%; --delay: -.7s; }
+.flame:nth-of-type(2) { left: 31.9%; --delay: -1.35s; }
+.flame:nth-of-type(3) { left: 68.1%; --delay: -.25s; }
+.flame:nth-of-type(4) { left: 86.64%; top: 41.6%; --delay: -1.8s; }
+@media (max-aspect-ratio: 4/5) {
+  .flame:first-of-type, .flame:last-of-type { display: none; }
+  .flame { top: 46.5%; height: 3.5%; }
+  .flame:nth-of-type(2) { left: 33.75%; }
+  .flame:nth-of-type(3) { left: 66.25%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(#rsvp .scene:not([inert])) .flame {
+    animation: flicker 2.15s ease-in-out var(--delay) infinite alternate;
+  }
+}
+@keyframes flicker {
+  0%, 42%, 100% { transform: rotate(0) scale(1); opacity: .95; }
+  16%, 73% { transform: rotate(-4deg) scale(.96, 1.09); opacity: 1; }
+  28%, 64%, 87% { transform: rotate(3deg) scale(1.02, .89); opacity: .72; }
+  53% { transform: rotate(5deg) scale(.96, 1.04); opacity: 1; }
 }
 .couple {
   height: 51%;
@@ -537,25 +575,6 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .garden { width: 66%; }
   #ceremony .venue { left: 50%; top: 32%; width: min(86%, 430px); }
   .hill { width: 34%; bottom: 28%; }
-  /* Frame both ends of the painting, joining the rail between two columns. */
-  .balcony {
-    --rail-width: 357%;
-    --crop: 7.7%;
-    width: 100%;
-    left: 0;
-    height: 60vh;
-    background: none;
-  }
-  .balcony::before, .balcony::after {
-    content: "";
-    position: absolute;
-    inset: 0 50% 0 0;
-    background: url(../assets/balcony.webp) var(--crop) bottom / var(--rail-width) 100% no-repeat;
-  }
-  .balcony::after {
-    inset: 0 0 0 50%;
-    background-position-x: calc(100% - var(--crop));
-  }
   .story-copy { width: min(78%, 24em); }
 }
 @media (max-aspect-ratio: 4/5) {
@@ -578,12 +597,22 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .garden { width: 74%; }
   .engraving.hall { width: min(13vh, 119px); }
   .balcony {
-    --rail-width: 532%;
-    --crop: 7.9%;
+    inset: -6px -2% -6%;
+    background: url(assets/terrace-tall.webp) center / 100% 100% no-repeat;
   }
-  .paged .balcony { height: min(58dvh, 108vw); }
-  .table { height: min(78vw, 52vh); }
-  .paged .table { height: min(101vw, 60dvh); }
+  .balcony::before, .balcony::after { content: none; }
+  .table { height: min(85vw, 43vh); }
+  .paged .table {
+    height: min(82vw, 40dvh);
+    bottom: calc(100% - var(--sky-bleed) - 105dvh);
+  }
+  .paged .table::after {
+    content: "";
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    height: 180px;
+    background: linear-gradient(#f7f2e7, #d6c6b5);
+  }
   .story-copy { top: 32%; width: 84%; }
   .story-copy p { margin: .75em auto; max-width: 23em; }
   .venue { top: 39%; padding-block: max(24px, 3.5vh); }
@@ -699,19 +728,18 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 
-/* Keep the contacts in the open sky above the distant shore. */
-.farewell {
-  position: absolute;
-  top: 32%;
-  left: 50%;
-  translate: -50% -50%;
-  text-shadow: 0 1px 5px #fff9eb;
+/* Leave a view of the water and some tiles around the near edge of the table. */
+@media (min-height: 690px) {
+  #rsvp .scene:not(.keyboard-open) .reply:has(#party[hidden]) {
+    margin-bottom: min(22dvh, calc(100dvh - 530px));
+  }
 }
-.farewell img { margin-block: 2.5svh 3.5svh; width: min(60%, 29svh, 320px); }
-.farewell h3 { margin-bottom: 1em; }
-@media (max-height: 600px) {
-  .farewell .stars { display: none; }
-  .farewell img { margin-block: 1.5svh; }
-  .farewell p { margin-top: .3em; }
-  .farewell h3 { margin-bottom: .45em; }
+@media (aspect-ratio > 4/5) {
+  .table {
+    width: 84%;
+    left: 8%;
+    height: min(29vw, 39vh);
+    border-radius: 50% 50% 0 0 / 90% 90% 0 0;
+    overflow: hidden;
+  }
 }
