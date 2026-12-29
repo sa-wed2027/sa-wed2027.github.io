@@ -21,7 +21,6 @@
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
-body { background-color: #d4e4f4; }
 ::-webkit-scrollbar { display: none; }
 body, h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; }
 a { color: inherit; text-decoration: none; }
@@ -56,40 +55,65 @@ h2 {
 .landscape { overflow: hidden; height: 100vh; height: 100lvh; }
 .scene { height: 100vh; height: 100svh; }
 
-/* Safari samples fixed backgrounds at the viewport edges for its browser UI.
-   Feather each colour into the illustration and extend it past the viewport. */
-.sky-edge, .sea-edge { display: none; }
+/* The document holds one continuous painting. Only the transparent sequence
+   of snap points scrolls. Its absolutely positioned children are anchored
+   to body, outside the main element's scrolling coordinate system. */
+.paged {
+  overflow: hidden;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  --sky-bleed: 0px;
+  --sea-bleed: 0px;
+}
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: browser) {
-    .sky-edge, .sea-edge {
-      display: block;
-      position: fixed;
-      z-index: 1;
-      pointer-events: none;
-      left: 0;
-      right: 0;
-      height: 92px;
-      background-color: currentColor;
-      transition: color .38s ease;
+    .paged {
+      --sky-bleed: max(72px, env(safe-area-inset-top));
+      --sea-bleed: max(44px, env(safe-area-inset-bottom));
     }
-    .sky-edge {
-      top: -80px;
-      color: #d4e4f4;
-    }
-    .sea-edge {
-      bottom: -80px;
-      color: #355574;
-    }
-    .sky-edge::after, .sea-edge::before {
-      content: "";
-      position: absolute;
-      inset-inline: 0;
-      height: min(7svh, 64px);
-      background: linear-gradient(currentColor, transparent);
-    }
-    .sky-edge::after { top: 100%; }
-    .sea-edge::before { bottom: 100%; transform: scaleY(-1); }
   }
+}
+.paged body {
+  position: relative;
+  padding-top: var(--sky-bleed);
+  height: calc(100vh + var(--sky-bleed) + var(--sea-bleed));
+  height: calc(100lvh + var(--sky-bleed) + var(--sea-bleed));
+}
+.paged .landscape { position: absolute; height: 100%; }
+.paged .scene {
+  position: absolute;
+  top: var(--sky-bleed);
+  height: 100vh;
+  height: 100dvh;
+}
+.paged main {
+  height: 100vh;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+.paged section { height: 100%; }
+.paged .progress { display: none; }
+.paged .lights { transform-origin: right top; }
+@media (orientation: portrait) {
+  .paged .olive { scale: 1.12; }
+  .paged .lights { scale: 1.08; }
+}
+
+/* Time each reveal independently of the velocity of the browser's snap. */
+.paged.playing :is(.camera, .panorama, .layer, .couple, .flock, .shade, .haze) {
+  transition: transform 950ms cubic-bezier(.22,.61,.25,1), opacity 660ms ease-in-out;
+}
+.paged.playing .scene:not([inert]) {
+  transition: opacity 500ms ease-out 290ms, transform 740ms cubic-bezier(.2,.6,.25,1) 160ms;
+}
+.paged.playing .card { transition: transform 740ms ease; }
+.paged .scene[inert] { visibility: hidden; }
+.paged.playing .scene[inert] {
+  transition: opacity 310ms ease-in, transform 540ms ease-in-out, visibility 0s 320ms;
 }
 .camera, .sea, .upper-sky { position: absolute; }
 .panorama {
@@ -163,15 +187,8 @@ h2 {
   bottom: calc(-1% - 16px);
   left: calc(-2% - 28px);
   height: min(35vw, 60vh);
-  box-shadow: 0 130px 0 #f8f8fa; /* More cloth, for behind Safari's toolbar. */
   object-fit: fill; /* Always reach both sides, so the sea stays beyond the table. */
   transform-origin: center bottom;
-}
-@media (hover: none) {
-  .table {
-    translate: 0 clamp(-120px, 100dvh - 100lvh, 0px);
-    transition: translate .25s ease-out;
-  }
 }
 .couple {
   height: 51%;

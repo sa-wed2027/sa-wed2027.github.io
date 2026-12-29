@@ -15,17 +15,14 @@ const table = document.querySelector('.table');
 const flock = document.querySelector('.flock');
 const shade = document.querySelector('.shade');
 const haze = document.querySelector('.haze');
-const skyEdge = document.querySelector('.sky-edge');
-const seaEdge = document.querySelector('.sea-edge');
-// Match the water, rooftops, stone, linen and sky behind Safari's controls.
-const edgeColors = ['#355574', '#3999d4', '#256baf', '#bd947b', '#eed6b1', '#f7f7fa', '#3594cf', '#eceff3'];
+const root = document.documentElement;
+const pages = document.querySelector('main');
+const mobile = matchMedia('(pointer: coarse), (max-width: 700px), (max-height: 540px)');
 let active = -1;
 
 function selectScene(index) {
   if (active === index) return;
   active = index;
-  skyEdge.style.color = index === 7 ? '#97baf0' : '#d4e4f4';
-  seaEdge.style.color = edgeColors[index];
   scenes.forEach((scene, i) => {
     scene.inert = i !== index;
     if (i === index) markers[i].setAttribute('aria-current', 'location');
@@ -55,6 +52,15 @@ const tracks = [];
 let timeline, step, frame;
 
 function track(element, stops) {
+  if (mobile.matches) {
+    // At every snap point the artwork is either resting or at an explicit key.
+    const poses = scenes.map((_, i) => {
+      const next = stops.find(([at]) => at >= i);
+      return (next || stops[stops.length - 1])[1];
+    });
+    tracks.push({ element, poses });
+    return;
+  }
   const keys = stops.map(([position, values]) => ({
     ...values, offset: position / last, easing: smooth
   }));
@@ -112,14 +118,19 @@ function buildTracks() {
 }
 
 function clearTracks() {
-  for (const { animation } of tracks) animation.cancel();
+  for (const { animation, element, poses } of tracks) {
+    if (animation) animation.cancel();
+    else for (const property of Object.keys(poses[0])) element.style[property] = '';
+  }
   tracks.length = 0;
 }
 
 function setupMotion() {
+  root.classList.remove('playing');
   clearTracks();
+  root.classList.toggle('paged', mobile.matches);
   timeline = null;
-  if (!reducedMotion.matches && typeof ScrollTimeline === 'function' &&
+  if (!mobile.matches && !reducedMotion.matches && typeof ScrollTimeline === 'function' &&
       CSS.supports('animation-range-end', '700svh')) {
     try {
       timeline = new ScrollTimeline({ source: document.scrollingElement, axis: 'y' });
@@ -130,11 +141,47 @@ function setupMotion() {
     }
   }
   if (!timeline) buildTracks();
+  if (active >= 0) {
+    const scroller = mobile.matches ? pages : document.scrollingElement;
+    scroller.scrollTo({ top: active * scenes[0].parentElement.getBoundingClientRect().height, behavior: 'instant' });
+  }
   measure();
+  if (mobile.matches) requestAnimationFrame(() => root.classList.add('playing'));
+}
+
+function showPage(index) {
+  if (index === active && tracks[0].current) return;
+  selectScene(index);
+  for (const track of tracks) {
+    const pose = track.poses[index];
+    if (pose === track.current) continue;
+    for (const [property, value] of Object.entries(pose)) {
+      if (value !== track.current?.[property]) track.element.style[property] = value;
+    }
+    track.current = pose;
+  }
+}
+
+// On touch, start after the first part of the swipe. Re-arm only once the
+// scroll reaches a snap point, so a hesitant swipe can't oscillate between two.
+let settled = 0;
+function syncPage() {
+  const position = Math.min(last, Math.max(0, pages.scrollTop / step));
+  const nearest = Math.round(position);
+  if (Math.abs(position - nearest) < .04) {
+    settled = nearest;
+    showPage(nearest);
+  } else if (Math.abs(position - settled) > .2) {
+    showPage(position > settled ? Math.ceil(position) : Math.floor(position));
+  }
 }
 
 function syncScene() {
   frame = null;
+  if (mobile.matches) {
+    syncPage();
+    return;
+  }
   const position = Math.min(last, Math.max(0, scrollY / step));
   const index = Math.round(position);
   selectScene(index);
@@ -150,14 +197,29 @@ function syncScene() {
 
 function measure() {
   step = scenes[1].parentElement.getBoundingClientRect().height;
+  if (mobile.matches) {
+    // Leave image pixels above and below the visible area for Safari's glass.
+    const inset = pages.offsetTop;
+    if (window.scrollY !== inset) window.scrollTo({ top: inset, behavior: 'instant' });
+    settled = Math.max(0, Math.min(last, Math.round(pages.scrollTop / step)));
+    showPage(settled);
+    return;
+  }
   syncScene();
 }
 
-window.addEventListener('scroll', () => {
+function scheduleSync() {
   if (!frame) frame = requestAnimationFrame(syncScene);
+}
+window.addEventListener('scroll', () => {
+  if (!mobile.matches) scheduleSync();
+}, { passive: true });
+pages.addEventListener('scroll', () => {
+  if (mobile.matches) scheduleSync();
 }, { passive: true });
 window.addEventListener('resize', measure);
 window.addEventListener('pageshow', measure);
+mobile.addEventListener('change', setupMotion);
 reducedMotion.addEventListener('change', setupMotion);
 setupMotion();
 
@@ -208,7 +270,7 @@ function fitReply() {
   const typing = form.contains(field) && viewport.scale === 1 && viewport.height < step - 80;
   replyScene.classList.toggle('keyboard-open', typing);
   if (!typing) return;
-  replyScene.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+  replyScene.style.setProperty('--visible-top', `${viewport.offsetTop + (mobile.matches ? pages.offsetTop : 0)}px`);
   replyScene.style.setProperty('--visible-height', `${viewport.height}px`);
   const card = replyCard.getBoundingClientRect();
   const input = field.getBoundingClientRect();
