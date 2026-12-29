@@ -40,18 +40,18 @@
       float depth = y-.54;
       float u = (x-.405)*(portrait ? .38 : 1.);
       float v = log(1.+depth*6.);
-      float swell = sin(27.*u + 21.*v - time*.77);
-      float a = sin(61.*v + u*16. - time*1.35 + swell);
-      float b = sin(133.*v - u*37. - time*1.85 + 1.4*sin(u*39.+time*.54));
-      float ripple = sin(228.*v + 67.*u + 2.*a - time*2.35);
-      vec2 offset = vec2((a+.5*b)*(portrait ? .0019 : .00085),
+      float swell = sin(27.*u + 21.*v - time*1.04);
+      float a = sin(61.*v + u*16. - time*1.8 + swell);
+      float b = sin(133.*v - u*37. - time*2.35 + 1.4*sin(u*39.+time*.54));
+      float ripple = sin(228.*v + 67.*u + 2.*a - time*3.1);
+      vec2 offset = vec2((.55*swell+a+.5*b)*(portrait ? .0019 : .00085),
                          (.55*a+.65*b+.35*ripple)*(portrait ? .00064 : .00115));
-      vec3 color = texture2D(painting, uv + offset*(.42+depth*2.3)).rgb;
-      float path = 1.-smoothstep(.01,.055+depth*.31,abs(x-.405+.009*swell));
-      float glint = smoothstep(.36,.95,.48*b+.32*ripple+.2*swell);
-      color = mix(color, vec3(1.,.94,.76), path * glint * .31);
-      color *= 1. + (.012+.045*path)*(b+.5*ripple);
-      float alpha = mask * (.52 + .12*path);
+      vec3 color = texture2D(painting, uv + offset*(.68+depth*3.6)).rgb;
+      float path = 1.-smoothstep(.01,.055+depth*.31,abs(x-.405+.016*swell));
+      float glint = smoothstep(.28,.92,.48*b+.32*ripple+.2*swell);
+      color = mix(color, vec3(1.,.94,.76), path * glint * .55);
+      color *= 1. + (.023+.068*path)*(b+.5*ripple);
+      float alpha = mask * (.82 + .10*path);
       gl_FragColor = vec4(color * alpha, alpha);
     }`;
 
