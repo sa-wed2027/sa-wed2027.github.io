@@ -25,9 +25,6 @@ function selectScene(index) {
   if (active === index) return;
   active = index;
   root.classList.toggle('looking-up', index === last);
-  // Let a return swipe pass several scenes. Restore single stops at the start.
-  if (index === last) root.classList.add('returning');
-  if (!mobile.matches && index === 0) root.classList.remove('returning');
   scenes.forEach((scene, i) => {
     scene.inert = i !== index;
     if (i === index) markers[i].setAttribute('aria-current', 'location');
@@ -37,15 +34,18 @@ function selectScene(index) {
 
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey ||
-      event.target.closest('input, textarea, select, [contenteditable]')) return;
+      event.target.closest('input, textarea, select, [contenteditable]') ||
+      (event.key === ' ' && event.target.closest('button, a'))) return;
+  const page = currentPage();
   const keys = {
-    ArrowDown: active + 1, PageDown: active + 1,
-    ArrowUp: active - 1, PageUp: active - 1,
-    Home: 0, End: scenes.length - 1
+    ArrowDown: page + 1, PageDown: page + 1,
+    ArrowUp: page - 1, PageUp: page - 1,
+    ' ': page + (event.shiftKey ? -1 : 1),
+    Home: 0, End: last
   };
   if (event.key in keys) {
     event.preventDefault();
-    scenes[keys[event.key]]?.parentElement.scrollIntoView();
+    if (!event.repeat) goToPage(keys[event.key]);
   }
 });
 
@@ -93,8 +93,9 @@ function layer(element, stops, x, y, angle = 0, depth = 0) {
 }
 
 function buildTracks() {
+  const tiltStart = 6.16;
   scenes.forEach((scene, index) => {
-    const offsets = index === last ? [-.29, -.02, 0]
+    const offsets = index === last ? [-.37, -.02, 0]
       : [-.57, -.06, 0, .06, .57].filter(d => index + d >= 0 && index + d <= last);
     track(scene, offsets.map(d => [index + d, {
       opacity: Math.abs(d) > .06 ? 0 : 1,
@@ -107,13 +108,13 @@ function buildTracks() {
   if (!reducedMotion.matches) {
     track(panorama, scenes.map((_, i) => [i, { transform: `scale(${1 + .022 * (last - i)})` }]));
   }
-  track(camera, [[6.35, { transform: 'translateY(0%)' }], [7, { transform: 'translateY(100%)' }]]);
+  track(camera, [[tiltStart, { transform: 'translateY(0%)' }], [7, { transform: 'translateY(100%)' }]]);
   fade(flock, [[.28, .8], [1, 0]]);
   fade(shade, [[1.3, 0], [2, 1], [2.7, 0]]);
   fade(haze, [[5.1, 0], [5.93, 1], [6, 1], [6.26, 0]]);
   layer(couple, [[0, 1], [.74, 0]], 0, 29, 0, 160);
   layer(olive, [[1.17, 0], [1.98, 1], [2.18, 1], [3, 1, .84], [4, 1, .91],
-    [4.71, 1], [6.35, 1], [7, 0]], -12, -60, -8, 205);
+    [4.71, 1], [tiltStart, 1], [7, 0]], -12, -60, -8, 205);
   layer(hill, [[1.34, 0], [2, 1], [2.18, 1], [3, 0]], 28, 4, 0, -135);
   layer(town, [[2.18, 0], [3, 1], [3.82, 0]], 7, 61, 0, -145);
   layer(garden, [[2.44, 0], [3, 1], [3.56, 0]], -18, 83, -5, 245);
@@ -168,19 +169,39 @@ function showPage(index) {
   }
 }
 
-// On touch, start after the first part of the swipe. Re-arm only once the
-// scroll reaches a snap point, so a hesitant swipe can't oscillate between two.
-let settled = 0;
+// Always read the live height. A remembered one can be slightly out of date, and
+// that error grows with every page until the last few show their neighbour.
+const pageHeight = () => scenes[0].parentElement.getBoundingClientRect().height;
+
+const clampPage = index => Math.max(0, Math.min(last, index));
+
+// Every swipe, wheel gesture and key press turns the page here, and nowhere else.
+// The painting and the scroller are moved together, so they can't disagree.
+let destination = 0;
+let departed = -Infinity;
+function goToPage(index) {
+  destination = clampPage(index);
+  departed = performance.now();
+  if (mobile.matches) showPage(destination);
+  (mobile.matches ? pages : document.scrollingElement).scrollTo({
+    top: destination * pageHeight(),
+    behavior: mobile.matches || reducedMotion.matches ? 'instant' : 'smooth'
+  });
+}
+
+function currentPage() {
+  if (mobile.matches) return active;
+  // While still gliding, count from where the page is heading.
+  if (performance.now() - departed < 1000) return destination;
+  return clampPage(Math.round(scrollY / pageHeight()));
+}
+
+// Swipes never scroll the pages natively. This follows links and assistive
+// technology, which move the scroller directly.
 function syncPage() {
-  const position = Math.min(last, Math.max(0, pages.scrollTop / step));
-  const nearest = Math.round(position);
-  if (Math.abs(position - nearest) < .04) {
-    settled = nearest;
-    if (nearest === 0) root.classList.remove('returning');
-    showPage(nearest);
-  } else if (Math.abs(position - settled) > .2) {
-    showPage(position > settled ? Math.ceil(position) : Math.floor(position));
-  }
+  const position = pages.scrollTop / pageHeight();
+  const nearest = clampPage(Math.round(position));
+  if (active < 0 || Math.abs(position - nearest) < .04) showPage(nearest);
 }
 
 function syncScene() {
@@ -211,12 +232,22 @@ function alignPainting() {
 }
 
 function measure() {
-  step = scenes[1].parentElement.getBoundingClientRect().height;
+  // Crossing between the phone and desktop layouts rebuilds the motion first.
+  if (root.classList.contains('paged') !== mobile.matches) {
+    setupMotion();
+    return;
+  }
+  const previous = step;
+  step = pageHeight();
   if (mobile.matches) {
     // Leave image pixels above and below the visible area for Safari's glass.
     alignPainting();
-    settled = Math.max(0, Math.min(last, Math.round(pages.scrollTop / step)));
-    showPage(settled);
+    // When Safari's controls change the height, stay on the same page. The old
+    // scroll offset could otherwise be mistaken for a different one.
+    if (active >= 0 && previous && Math.abs(previous - step) > .5) {
+      pages.scrollTo({ top: active * step, behavior: 'instant' });
+      showPage(active);
+    } else syncPage();
     return;
   }
   syncScene();
@@ -286,42 +317,99 @@ function canScrollReply(delta) {
     : replyCard.scrollTop > 1;
 }
 
-// Keep wheel/trackpad scrolling inside a long form until it reaches an edge.
-replyCard.addEventListener('wheel', event => {
-  if (event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
-      canScrollReply(event.deltaY) || scenes[active] !== replyScene) return;
-  event.preventDefault();
-  const scroller = mobile.matches ? pages : document.scrollingElement;
-  scroller.scrollTo({
-    top: (active + Math.sign(event.deltaY)) * step,
-    behavior: mobile.matches || reducedMotion.matches ? 'instant' : 'smooth'
-  });
-}, { passive: false });
-
-// Safari doesn't always pass a swipe from this nested form to main. Leave
-// taps, text editing and internal scrolling native. At either end, advance
-// only if neither the form nor the invitation consumed the gesture.
-let replySwipe;
-replyCard.addEventListener('touchstart', event => {
-  replySwipe = null;
-  if (!mobile.matches || event.touches.length !== 1 || replyScene.classList.contains('keyboard-open')) return;
+// Touch: one swipe turns one page, as soon as the finger has clearly moved. It is
+// decided once per touch, so a slow or hesitant swipe can't turn it back again.
+let touch = null;
+window.addEventListener('touchstart', event => {
+  touch = null;
+  if (!mobile.matches || event.touches.length !== 1) return;
   const { clientX, clientY } = event.touches[0];
-  replySwipe = {
-    x: clientX, y: clientY, page: pages.scrollTop, top: replyCard.scrollTop,
-    canGoDown: canScrollReply(1), canGoUp: canScrollReply(-1)
-  };
+  touch = { x: clientX, y: clientY, mode: '', turned: false, inForm: replyCard.contains(event.target) };
 }, { passive: true });
-replyCard.addEventListener('touchend', event => {
-  const start = replySwipe;
-  replySwipe = null;
-  if (!start || event.touches.length || Math.abs(pages.scrollTop - start.page) > 1 ||
-      Math.abs(replyCard.scrollTop - start.top) > 1 || replyScene.classList.contains('keyboard-open')) return;
-  const { clientX, clientY } = event.changedTouches[0];
-  const dy = start.y - clientY;
-  if (Math.abs(dy) < 44 || Math.abs(dy) <= Math.abs(start.x - clientX)) return;
-  if (dy > 0 ? start.canGoDown : start.canGoUp) return;
-  pages.scrollTo({ top: (active + Math.sign(dy)) * step, behavior: 'instant' });
-}, { passive: true });
+window.addEventListener('touchmove', event => {
+  if (!touch || touch.mode === 'native') return;
+  if (event.touches.length !== 1 || (viewport && viewport.scale > 1.01)) {
+    touch = null; // Leave pinching, and moving around a zoomed page, to the browser.
+    return;
+  }
+  const dx = touch.x - event.touches[0].clientX;
+  const dy = touch.y - event.touches[0].clientY;
+  if (!touch.mode) {
+    // A long form, or one above the keyboard, scrolls by itself first.
+    const native = touch.inForm && scenes[active] === replyScene &&
+      (replyScene.classList.contains('keyboard-open') || (dy && canScrollReply(dy)));
+    touch.mode = native ? 'native' : 'page';
+    if (native) return;
+  }
+  if (event.cancelable) event.preventDefault();
+  if (touch.turned || Math.abs(dy) < 32 || Math.abs(dy) <= Math.abs(dx)) return;
+  touch.turned = true;
+  goToPage(active + Math.sign(dy));
+}, { passive: false });
+for (const type of ['touchend', 'touchcancel']) {
+  window.addEventListener(type, () => { touch = null; }, { passive: true });
+}
+
+// A browser hands a whole trackpad gesture to its own scrolling if the first
+// event isn't cancelled, and then scrolls against us. With a mouse or trackpad,
+// only goToPage may move the pages (see .steered in the stylesheet).
+root.classList.add('steered');
+
+// Wheel and trackpad: one gesture turns one page. After a swipe, trackpads keep
+// sending momentum, and often a slight recoil as the fingers lift. Neither may
+// turn another page. Only a pause, a clear new push or a clear reversal can.
+const wheel = {
+  last: -Infinity, turned: -Infinity, direction: 0, travel: 0, size: 0,
+  peak: 0, low: Infinity, back: 0, same: 0, done: false, inForm: false, recoil: false
+};
+window.addEventListener('wheel', event => {
+  if (event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
+      (viewport && viewport.scale > 1.01)) return;
+  const now = event.timeStamp; // When the fingers moved, even if the page was busy.
+  const since = now - wheel.turned;
+  const sign = Math.sign(event.deltaY);
+  const size = Math.abs(event.deltaY) * (event.deltaMode ? 30 : 1);
+
+  const idle = now - wheel.last;
+  // Momentum can stall while the page is busy, then resume weaker than before.
+  const resumed = wheel.done && idle < 500 && sign === wheel.direction && size < wheel.size;
+  let fresh = idle > 180 && !resumed;
+  // Fingers lifting, even after a pause, often push slightly the other way.
+  if (fresh) wheel.recoil = sign !== wheel.direction && idle < 1500;
+  if (wheel.done && !fresh) {
+    wheel.peak = Math.max(wheel.peak, size);
+    if (sign === wheel.direction && size < wheel.peak / 2) wheel.low = Math.min(wheel.low, size);
+    wheel.back = sign === wheel.direction ? 0 : wheel.back + size;
+    wheel.same = size === wheel.size ? wheel.same + 1 : 0;
+    fresh = (since > 450 && sign === wheel.direction && size >= 16 && size > wheel.low * 2.5) ||
+      (since > 450 && wheel.back >= 120) ||
+      (since > 700 && size >= 40 && wheel.same >= 4); // A mouse wheel turning steadily.
+    if (fresh) wheel.recoil = false;
+  }
+  wheel.last = now;
+  wheel.size = size;
+  if (fresh) Object.assign(wheel, { travel: 0, done: false, inForm: false });
+
+  // A long form scrolls first; leaving it takes a separate gesture.
+  if (!wheel.done && scenes[active] === replyScene && replyCard.contains(event.target) && canScrollReply(sign)) {
+    wheel.inForm = true;
+    return;
+  }
+  event.preventDefault();
+  if (wheel.done || wheel.inForm) return;
+
+  wheel.travel += size * sign;
+  // Settling or lifting fingers moves a few dozen pixels, which must not turn a
+  // page. A slow mouse wheel click is just as small, but always the same size.
+  const clicks = size / 4.000244140625;
+  const notch = event.deltaMode !== 0 ||
+    (size % 1 !== 0 && Math.abs(clicks - Math.round(clicks)) < 1e-6);
+  if (!notch && Math.abs(wheel.travel) < (wheel.recoil ? 120 : 60)) return;
+  Object.assign(wheel, {
+    done: true, turned: now, direction: sign, peak: size, low: Infinity, back: 0, same: 0
+  });
+  goToPage(currentPage() + sign);
+}, { passive: false });
 
 function fitReply() {
   const field = document.activeElement;

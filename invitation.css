@@ -103,6 +103,10 @@ h2 {
   .paged .lights { scale: 1.08; }
 }
 
+/* With a mouse or trackpad, the script alone turns the pages. */
+@media (hover: hover) and (pointer: fine) {
+  .steered, .steered.paged main { overflow-y: hidden; }
+}
 /* Time each reveal independently of the velocity of the browser's snap. */
 .paged.playing :is(.camera, .panorama, .layer, .couple, .flock, .shade, .haze) {
   transition: transform 950ms cubic-bezier(.22,.61,.25,1), opacity 660ms ease-in-out;
@@ -115,13 +119,13 @@ h2 {
 .paged.playing .scene[inert] {
   transition: opacity 310ms ease-in, transform 540ms ease-in-out, visibility 0s 320ms;
 }
-/* On the way up, show the clear horizon before the camera starts moving. */
+/* Start tilting as the horizon comes into focus. */
 .paged.playing.looking-up .haze { transition: opacity 400ms ease-out; }
 .paged.playing.looking-up .camera {
-  transition: transform 1250ms cubic-bezier(.42,0,.24,1) 540ms;
+  transition: transform 1250ms cubic-bezier(.42,0,.24,1) 225ms;
 }
 .paged.playing.looking-up #contact .scene {
-  transition: opacity 560ms ease-out 1230ms, transform 680ms ease-out 1110ms;
+  transition: opacity 560ms ease-out 915ms, transform 680ms ease-out 795ms;
 }
 .camera, .sea, .upper-sky { position: absolute; }
 .panorama {
@@ -303,7 +307,6 @@ section {
 /* Every stop, including the last, must equal one scrollport. */
 .paged section { height: 100%; }
 :root:not(.paged) section:last-child { height: 100vh; height: 100dvh; }
-.returning section { scroll-snap-stop: normal; }
 .scene {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -440,6 +443,7 @@ h1 img, .farewell img { width: 100%; height: auto; }
   padding-block: clamp(24px, 3.6vh, 45px);
   overflow-y: auto;
   max-height: calc(100% - 2 * var(--top));
+  overscroll-behavior: contain;
   scroll-padding-block: 20px;
 }
 .reply::after { display: none; }
