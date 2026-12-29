@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 887 1774" preserveAspectRatio="none">
+  <!-- Openings in the portrait watercolor, in the painting's native coordinates. -->
+  <defs>
+    <path id="gap" d="M-10 1136H10V1147H16Q22 1162 14 1181Q2 1206 15 1223L21 1231V1240H15V1249H10V1261H15V1268H10V1277H-10V1268H-15V1261H-10V1249H-15V1240H-21V1231L-15 1223Q-2 1206 -14 1181Q-22 1162 -16 1147H-10Z"/>
+    <mask id="stone" maskUnits="userSpaceOnUse" x="0" y="0" width="887" height="1774">
+      <rect width="887" height="1774" fill="white"/>
+      <g fill="black">
+        <path d="M48 0H839V961L821 950L814 960L808 939L797 948L792 924L779 945L769 937L761 972L751 951L738 977L729 962L720 987L708 976L695 995L720 1029L700 1041L688 1067L699 1062L707 1076L720 1081L714 1094L721 1108H158L163 1095L158 1081L169 1075L178 1064L189 1069L182 1048L166 1029L185 989L169 997L159 970L149 981L139 950L128 970L119 944L109 954L103 931L89 951L81 945L77 962L59 949L48 966Z"/>
+        <use xlink:href="#gap" x="211"/>
+        <use xlink:href="#gap" x="269"/>
+        <use xlink:href="#gap" x="327"/>
+        <use xlink:href="#gap" x="385"/>
+        <use xlink:href="#gap" x="444"/>
+        <use xlink:href="#gap" x="502"/>
+        <use xlink:href="#gap" x="560"/>
+        <use xlink:href="#gap" x="618"/>
+        <use xlink:href="#gap" x="676"/>
+        <path id="end" d="M149 1136H163V1147H169Q175 1162 167 1181Q155 1206 168 1223L174 1231V1240H168V1249H163V1261H168V1268H163V1277H152Z"/>
+        <use xlink:href="#end" transform="translate(887 0) scale(-1 1)"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="887" height="1774" fill="white" mask="url(#stone)"/>
+</svg>
