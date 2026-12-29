@@ -14,13 +14,14 @@
   --top: max(3.5vh, env(safe-area-inset-top), 14px);
   scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
   scrollbar-width: none;
   color: var(--ink);
-  background: #e6edf2;
   font-family: var(--serif);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+body { background-color: #d4e4f4; }
 ::-webkit-scrollbar { display: none; }
 body, h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; }
 a { color: inherit; text-decoration: none; }
@@ -51,8 +52,45 @@ h2 {
   height: 100%;
   pointer-events: none;
 }
-.landscape { overflow: hidden; }
-.landscape, .scene { height: 100dvh; }
+/* The painting covers the largest viewport even with Safari's controls open. */
+.landscape { overflow: hidden; height: 100vh; height: 100lvh; }
+.scene { height: 100vh; height: 100svh; }
+
+/* Safari samples fixed backgrounds at the viewport edges for its browser UI.
+   Feather each colour into the illustration and extend it past the viewport. */
+.sky-edge, .sea-edge { display: none; }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: browser) {
+    .sky-edge, .sea-edge {
+      display: block;
+      position: fixed;
+      z-index: 1;
+      pointer-events: none;
+      left: 0;
+      right: 0;
+      height: 92px;
+      background-color: currentColor;
+      transition: color .38s ease;
+    }
+    .sky-edge {
+      top: -80px;
+      color: #d4e4f4;
+    }
+    .sea-edge {
+      bottom: -80px;
+      color: #355574;
+    }
+    .sky-edge::after, .sea-edge::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      height: min(7svh, 64px);
+      background: linear-gradient(currentColor, transparent);
+    }
+    .sky-edge::after { top: 100%; }
+    .sea-edge::before { bottom: 100%; transform: scaleY(-1); }
+  }
+}
 .camera, .sea, .upper-sky { position: absolute; }
 .panorama {
   position: absolute;
@@ -66,19 +104,19 @@ h2 {
 }
 .layer, .flock, .couple { position: absolute; }
 .layer { opacity: 0; }
-.landscape::after {
-  content: "";
+.haze { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.shade {
   position: absolute;
   inset: 62% 0 0;
   background: linear-gradient(transparent, #073e7270);
-  opacity: var(--shade, 0);
+  opacity: 0;
 }
 .flock {
   top: 31%;
   right: 9%;
   width: min(14vw, 24vh);
   color: #233d54;
-  opacity: var(--birds, .8);
+  opacity: .8;
   animation: breeze 14s ease-in-out infinite alternate;
 }
 @keyframes breeze {
@@ -111,7 +149,6 @@ h2 {
   bottom: -3%;
   left: -3%;
   transform-origin: left bottom;
-  filter: drop-shadow(5px 5px 6px #522c3030);
 }
 .balcony {
   /* Bleed past the screen by more than the pointer movement. */
@@ -126,8 +163,15 @@ h2 {
   bottom: calc(-1% - 16px);
   left: calc(-2% - 28px);
   height: min(35vw, 60vh);
+  box-shadow: 0 130px 0 #f8f8fa; /* More cloth, for behind Safari's toolbar. */
   object-fit: fill; /* Always reach both sides, so the sea stays beyond the table. */
   transform-origin: center bottom;
+}
+@media (hover: none) {
+  .table {
+    translate: 0 clamp(-120px, 100dvh - 100lvh, 0px);
+    transition: translate .25s ease-out;
+  }
 }
 .couple {
   height: 51%;
@@ -210,14 +254,15 @@ section {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
-section:last-child { height: 100dvh; }
+section:last-child { height: 100vh; height: 100lvh; }
 .scene {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   perspective: 1200px;
   place-items: center;
   text-align: center;
 }
-section:not(:first-child) .scene { visibility: hidden; }
+section:not(:first-child) .scene { opacity: 0; }
 .invitation, .story-copy, .countdown, .wedding-date, .venue {
   position: absolute;
   top: 29%;
@@ -326,7 +371,6 @@ h1 img, .farewell img { width: 100%; height: auto; }
 /* Cotton paper with a double keyline */
 .card {
   position: relative;
-  transform: rotateX(var(--tilt, 0deg));
   isolation: isolate;
   width: min(84%, 460px);
   padding: clamp(28px, 5vh, 58px) clamp(26px, 4.5vw, 56px);
@@ -375,7 +419,27 @@ h1 img, .farewell img { width: 100%; height: auto; }
 .venue .ornament { margin: 2vh auto; font-size: 17px; }
 .venue .caps { font-size: 16px; margin: .6em 0 .4em; }
 .details { margin-top: .85em; font-size: .84em; font-style: italic; }
-.reply { padding-block: clamp(24px, 3.6vh, 45px); }
+.reply {
+  padding-block: clamp(24px, 3.6vh, 45px);
+  overflow-y: auto;
+  max-height: calc(100% - 2 * var(--top));
+  scroll-padding-block: 20px;
+}
+.reply::after { display: none; }
+.card.reply {
+  outline: 1px solid #26466485;
+  outline-offset: -10px;
+  box-shadow: inset 0 0 0 6px var(--ivory), inset 0 0 0 7px #26466445,
+              0 16px 52px #31303920, 0 2px 6px #44433315;
+}
+#rsvp .scene.keyboard-open {
+  top: var(--visible-top);
+  height: var(--visible-height);
+}
+.keyboard-open .card.reply {
+  max-height: calc(100% - 16px);
+  margin-bottom: 0;
+}
 .reply .engraving { width: min(8vh, 82px); margin-bottom: 1vh; }
 .reply h2 {
   font: 400 clamp(29px, 4.4vh, 50px)/1.25 var(--serif);
@@ -488,9 +552,8 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .progress { display: none; }
   .reply {
     padding-inline: 25px;
-    max-height: calc(100dvh - 2 * var(--top) - 96px);
+    max-height: calc(100% - 2 * var(--top) - 8vh);
     margin-bottom: 8vh; /* Leave the wedding table in view below the card. */
-    overflow-y: auto;
   }
   .reply form { font-size: 16px; }
   .reply fieldset label { min-height: 44px; font-size: 15px; margin: 0 5px 0 0; }
@@ -511,28 +574,45 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
 }
 @media (max-height: 620px) and (orientation: portrait) {
   #ceremony .ornament { display: none; }
-  #ceremony .venue { top: 33%; }
+  #ceremony .venue, .story-copy { top: 38%; }
+  .reply { margin-bottom: 0; max-height: calc(100% - 32px); }
+  .farewell img { margin-block: 3svh; }
+  .farewell h3 { margin-bottom: 1em; }
+  address { font-size: 16px; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .discover { font-size: 0; }
   .arrow { width: 44px; height: 44px; }
-  .story-copy { width: 62%; max-width: 36em; font-size: 15px; }
+  .story-copy { top: 39%; width: 72%; max-width: 36em; font-size: 15px; }
   .story-copy p { margin: .4em auto; }
   .story-copy .ornament, .stars { display: none; }
   .card { max-width: 55vw; padding: 22px 26px; font-size: 16px; }
   .venue { top: 47%; }
-  #ceremony .venue { top: 55%; left: 30%; width: min(50%, 340px); }
+  #ceremony .venue { top: 50%; left: max(30%, calc(var(--edge) + min(25vw, 170px))); width: min(50%, 340px); }
   .engraving.hall { width: 21vh; }
   .venue .ornament { display: none; }
   .card h2 { font-size: 32px; }
   .engraving { width: 16vh; }
   .venue .caps { font-size: 14px; }
-  .reply { max-height: 94%; overflow: auto; }
-  .reply::after { display: none; }
+  .reply { margin-bottom: 0; max-height: calc(100% - 36px); }
   .farewell h2 { font-size: 38px; }
   .farewell img { margin-block: 3vh; }
   .farewell h3 { margin-bottom: .6em; }
   .action { padding-block: 10px; }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  .story-copy { top: 46%; }
+  .story-copy h2 { font-size: 26px; }
+  .card { padding-block: 18px; max-width: 66vw; }
+  .card .engraving { display: none; }
+  .venue { top: 50%; }
+  .card h2, .countdown h2, .farewell h2 { font-size: 28px; }
+  .clock { margin-top: 2svh; }
+  .clock span, .wedding-date { font-size: 32px; }
+  .farewell { font-size: 16px; }
+  .farewell img { margin-block: 2svh; }
+  .farewell h3 { margin-bottom: .5em; }
+  .gifts p, .action { margin-top: 8px; }
 }
 
 /* A compact reply card, leaving the sea and the table in view. */
@@ -549,9 +629,12 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .reply .engraving { display: none; }
   .reply h2 { font-size: 25px; }
   .reply form > label, .reply fieldset, #party label { margin-top: 8px; }
-  .reply input:not([type=radio]) { height: 38px; min-height: 38px; }
   .reply fieldset label { font-size: 14.5px; margin: 0 4px 0 0; }
   .reply .action { padding-block: 14px; margin-top: 16px; }
+}
+@media (pointer: coarse) {
+  .reply input:not([type=radio]), .reply fieldset label, .text-button { min-height: 44px; }
+  .reply input:not([type=radio]) { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

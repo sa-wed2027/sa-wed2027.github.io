@@ -2,7 +2,6 @@ const scenes = [...document.querySelectorAll('.scene')];
 const markers = [...document.querySelectorAll('.progress a')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-const landscape = document.querySelector('.landscape');
 const camera = document.querySelector('.camera');
 const panorama = document.querySelector('.panorama');
 const couple = document.querySelector('.couple');
@@ -13,11 +12,20 @@ const town = document.querySelector('.town');
 const garden = document.querySelector('.garden');
 const balcony = document.querySelector('.balcony');
 const table = document.querySelector('.table');
+const flock = document.querySelector('.flock');
+const shade = document.querySelector('.shade');
+const haze = document.querySelector('.haze');
+const skyEdge = document.querySelector('.sky-edge');
+const seaEdge = document.querySelector('.sea-edge');
+// Match the water, rooftops, stone, linen and sky behind Safari's controls.
+const edgeColors = ['#355574', '#3999d4', '#256baf', '#bd947b', '#eed6b1', '#f7f7fa', '#3594cf', '#eceff3'];
 let active = -1;
 
 function selectScene(index) {
   if (active === index) return;
   active = index;
+  skyEdge.style.color = index === 7 ? '#97baf0' : '#d4e4f4';
+  seaEdge.style.color = edgeColors[index];
   scenes.forEach((scene, i) => {
     scene.inert = i !== index;
     if (i === index) markers[i].setAttribute('aria-current', 'location');
@@ -39,60 +47,119 @@ document.addEventListener('keydown', event => {
   }
 });
 
-// One unit of travel is the distance between two consecutive scroll stops.
-function ease(value, start, end) {
-  const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
-  return t * t * (3 - 2 * t);
+// Use the browser's scroll timeline for the painting and the text together.
+// One unit is the distance between two consecutive snap points (100svh).
+const last = scenes.length - 1;
+const smooth = 'cubic-bezier(.33333, 0, .66667, 1)';
+const tracks = [];
+let timeline, step, frame;
+
+function track(element, stops) {
+  const keys = stops.map(([position, values]) => ({
+    ...values, offset: position / last, easing: smooth
+  }));
+  // Hold the first and last poses outside the transition, in either direction.
+  if (keys[0].offset > 0) keys.unshift({ ...keys[0], offset: 0 });
+  if (keys[keys.length - 1].offset < 1) keys.push({ ...keys[keys.length - 1], offset: 1 });
+  const animation = element.animate(keys, timeline
+    ? { timeline, rangeEnd: `${last * 100}svh`, fill: 'both' }
+    : { duration: last * 1000, fill: 'both' });
+  if (!timeline) animation.pause();
+  tracks.push({ animation, start: stops[0][0], end: stops[stops.length - 1][0] });
+  if (timeline && animation.timeline !== timeline) throw new Error('Unsupported scroll timeline');
 }
 
-function paintLayer(element, amount, x, y, angle = 0, depth = 0) {
-  element.style.opacity = amount;
-  if (!amount) return;
-  const rest = 1 - amount;
-  element.style.transform = `perspective(1200px) translate3d(${rest * x}%, ${rest * y}%, ${rest * depth}px) rotate(${rest * angle}deg)`;
+function fade(element, stops) {
+  track(element, stops.map(([at, opacity]) => [at, { opacity }]));
 }
 
-function paint(position) {
-  const distance = reducedMotion.matches ? Math.round(position) : position;
-  selectScene(Math.round(distance));
+function layer(element, stops, x, y, angle = 0, depth = 0) {
+  track(element, stops.map(([at, opacity, scale = 1]) => {
+    const rest = 1 - opacity;
+    const transform = `perspective(1200px) translate3d(${rest * x}%, ${rest * y}%, ${rest * depth}px) rotate(${rest * angle}deg) scale(${scale})`;
+    return [at, { opacity, transform }];
+  }));
+}
 
+function buildTracks() {
   scenes.forEach((scene, index) => {
-    const offset = index - distance;
-    const opacity = 1 - ease(Math.abs(offset), .06, .53);
-    scene.style.visibility = opacity ? 'visible' : 'hidden';
-    if (!opacity) return;
-    scene.style.opacity = opacity;
-    scene.style.setProperty('--tilt', `${offset * 18}deg`);
-    scene.style.transform = `translate3d(0, ${offset * 16}%, 0)`;
+    const offsets = [-.57, -.06, 0, .06, .57].filter(d => index + d >= 0 && index + d <= last);
+    track(scene, offsets.map(d => [index + d, {
+      opacity: Math.abs(d) > .06 ? 0 : 1,
+      transform: `translate3d(0, ${-d * 16}%, 0)`
+    }]));
+    const card = scene.querySelector('.card');
+    if (card) track(card, offsets.map(d => [index + d, { transform: `rotateX(${-d * 18}deg)` }]));
   });
 
-  const coast = ease(distance, 1.17, 1.98);
-  const tilt = ease(distance, 6.05, 7);
-  const blur = ease(distance, 5.1, 5.93) * (1 - ease(distance, 6, 6.8));
-
-  // Ease the pullback into each stop, anchored on the painted horizon.
-  const stage = Math.floor(distance);
-  const travel = stage + ease(distance, stage, stage + 1);
-  const zoom = reducedMotion.matches ? 1 : 1 + .022 * (scenes.length - 1 - travel);
-  panorama.style.transform = `scale(${zoom})`;
-
-  landscape.style.setProperty('--birds', .8 * (1 - ease(distance, .28, 1)));
-  landscape.style.setProperty('--shade', 1 - ease(Math.abs(distance - 2), 0, .7));
-  const ceremony = 1 - ease(Math.abs(distance - 3), 0, .82);
-  const balconyView = 1 - ease(Math.abs(distance - 4), 0, .71);
-  paintLayer(couple, 1 - ease(distance, 0, .74), 0, 29, 0, 160);
-  paintLayer(olive, coast * (1 - tilt), -12, -60, -8, 205);
-  olive.style.scale = 1 - .16 * ceremony - .09 * balconyView;
-  // Marseille belongs to the countdown only.
-  paintLayer(hill, ease(distance, 1.34, 2) * (1 - ease(distance, 2.18, 3)), 28, 4, 0, -135);
-  paintLayer(lights, balconyView, 10, -70, 0, 120);
-  paintLayer(town, ceremony, 7, 61, 0, -145);
-  paintLayer(garden, 1 - ease(Math.abs(distance - 3), 0, .56), -18, 83, -5, 245);
-  paintLayer(balcony, balconyView, 0, 65, 0, 170);
-  paintLayer(table, 1 - ease(Math.abs(distance - 5), 0, .71), 0, 70, 0, 170);
-  camera.style.filter = blur ? `blur(${blur * 12}px)` : 'none';
-  camera.style.transform = `translateY(${tilt * 100}%)`;
+  if (!reducedMotion.matches) {
+    track(panorama, scenes.map((_, i) => [i, { transform: `scale(${1 + .022 * (last - i)})` }]));
+  }
+  track(camera, [[6.05, { transform: 'translateY(0%)' }], [7, { transform: 'translateY(100%)' }]]);
+  fade(flock, [[.28, .8], [1, 0]]);
+  fade(shade, [[1.3, 0], [2, 1], [2.7, 0]]);
+  fade(haze, [[5.1, 0], [5.93, 1], [6, 1], [6.7, 0]]);
+  layer(couple, [[0, 1], [.74, 0]], 0, 29, 0, 160);
+  layer(olive, [[1.17, 0], [1.98, 1], [2.18, 1], [3, 1, .84], [4, 1, .91],
+    [4.71, 1], [6.05, 1], [7, 0]], -12, -60, -8, 205);
+  layer(hill, [[1.34, 0], [2, 1], [2.18, 1], [3, 0]], 28, 4, 0, -135);
+  layer(town, [[2.18, 0], [3, 1], [3.82, 0]], 7, 61, 0, -145);
+  layer(garden, [[2.44, 0], [3, 1], [3.56, 0]], -18, 83, -5, 245);
+  const celebration = [[3.29, 0], [4, 1], [4.71, 0]];
+  layer(lights, celebration, 10, -70, 0, 120);
+  layer(balcony, celebration, 0, 65, 0, 170);
+  layer(table, [[4.29, 0], [5, 1], [5.71, 0]], 0, 70, 0, 170);
 }
+
+function clearTracks() {
+  for (const { animation } of tracks) animation.cancel();
+  tracks.length = 0;
+}
+
+function setupMotion() {
+  clearTracks();
+  timeline = null;
+  if (!reducedMotion.matches && typeof ScrollTimeline === 'function' &&
+      CSS.supports('animation-range-end', '700svh')) {
+    try {
+      timeline = new ScrollTimeline({ source: document.scrollingElement, axis: 'y' });
+      buildTracks();
+    } catch {
+      clearTracks();
+      timeline = null;
+    }
+  }
+  if (!timeline) buildTracks();
+  measure();
+}
+
+function syncScene() {
+  frame = null;
+  const position = Math.min(last, Math.max(0, scrollY / step));
+  const index = Math.round(position);
+  selectScene(index);
+  // Older browsers scrub the same keyframes. Only touch tracks currently moving.
+  if (timeline) return;
+  for (const track of tracks) {
+    const at = Math.max(track.start, Math.min(track.end, reducedMotion.matches ? index : position));
+    if (track.at === at) continue;
+    track.at = at;
+    track.animation.currentTime = at * 1000;
+  }
+}
+
+function measure() {
+  step = scenes[1].parentElement.getBoundingClientRect().height;
+  syncScene();
+}
+
+window.addEventListener('scroll', () => {
+  if (!frame) frame = requestAnimationFrame(syncScene);
+}, { passive: true });
+window.addEventListener('resize', measure);
+window.addEventListener('pageshow', measure);
+reducedMotion.addEventListener('change', setupMotion);
+setupMotion();
 
 // Subtle layered movement on desktop. Touch devices use the scroll motion.
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -102,22 +169,6 @@ window.addEventListener('pointermove', event => {
   camera.style.setProperty('--look-y', `${(event.clientY / innerHeight - .5) * 12}px`);
 });
 
-let frame;
-function render() {
-  frame = null;
-  const step = scenes[1].parentElement.getBoundingClientRect().height;
-  paint(Math.min(scenes.length - 1, Math.max(0, scrollY / step)));
-}
-
-function requestRender() {
-  if (!frame) frame = requestAnimationFrame(render);
-}
-
-window.addEventListener('scroll', requestRender, { passive: true });
-window.addEventListener('resize', requestRender);
-window.addEventListener('pageshow', requestRender);
-reducedMotion.addEventListener('change', requestRender);
-render();
 
 // Midnight in Marseille, on the wedding day.
 const wedding = Date.parse('2027-09-04T00:00:00+02:00');
@@ -146,6 +197,32 @@ updateClock();
 const form = document.querySelector('#response');
 const party = document.querySelector('#party');
 const confirmation = document.querySelector('.confirmation');
+
+// Keep the active field inside the portion of the screen above the keyboard.
+// Scroll the card itself so the invitation doesn't snap to another scene.
+const replyScene = form.closest('.scene');
+const replyCard = form.closest('.card');
+const viewport = window.visualViewport;
+function fitReply() {
+  const field = document.activeElement;
+  const typing = form.contains(field) && viewport.scale === 1 && viewport.height < step - 80;
+  replyScene.classList.toggle('keyboard-open', typing);
+  if (!typing) return;
+  replyScene.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+  replyScene.style.setProperty('--visible-height', `${viewport.height}px`);
+  const card = replyCard.getBoundingClientRect();
+  const input = field.getBoundingClientRect();
+  if (input.bottom > card.bottom - 16) replyCard.scrollTop += input.bottom - card.bottom + 16;
+  else if (input.top < card.top + 16) replyCard.scrollTop += input.top - card.top - 16;
+}
+if (viewport) {
+  viewport.addEventListener('resize', fitReply);
+  viewport.addEventListener('scroll', () => {
+    if (replyScene.classList.contains('keyboard-open')) fitReply();
+  });
+  form.addEventListener('focusin', fitReply);
+  form.addEventListener('focusout', () => requestAnimationFrame(fitReply));
+}
 
 function updateAttendance() {
   const attending = form.elements.attendance.value === 'yes';
