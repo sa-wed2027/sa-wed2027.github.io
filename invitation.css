@@ -315,7 +315,7 @@ section {
   text-align: center;
 }
 section:not(:first-child) .scene { opacity: 0; }
-.invitation, .story-copy, .countdown, .wedding-date, .venue {
+.invitation, .story-copy, .countdown, .venue {
   position: absolute;
   top: 29%;
   left: 50%;
@@ -355,7 +355,7 @@ h1 img, .farewell img { width: 100%; height: auto; }
 .story-copy p { margin: .85em 0; }
 .ornament { gap: .75em; font-size: 21px; }
 .ornament::before, .ornament::after { width: 2em; }
-.countdown { top: 45%; width: max-content; }
+.countdown { top: 43%; width: max-content; }
 .countdown h2 { font-size: clamp(40px, min(5.6vw, 7.6vh), 88px); }
 .clock {
   margin-top: 3.6vh;
@@ -375,18 +375,27 @@ h1 img, .farewell img { width: 100%; height: auto; }
   font-variant-numeric: tabular-nums lining-nums;
 }
 .wedding-date {
-  top: 85%;
+  margin-top: clamp(16px, 3.4vh, 36px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .9em;
   white-space: nowrap;
-  color: var(--ivory);
-  text-shadow: 0 1px 4px #062e54b3, 0 0 18px #062e5499;
   font-family: "Date Serif", var(--serif);
-  font-size: clamp(38px, min(4.6vw, 7.6vh), 76px);
-  font-weight: 400;
+  font-size: clamp(21px, min(2.6vw, 3.1vh), 34px);
   line-height: 1.1;
-  letter-spacing: .14em;
-  text-indent: .14em;
+  letter-spacing: .16em;
   font-variant-numeric: lining-nums;
 }
+.wedding-date::before, .wedding-date::after {
+  content: "";
+  width: 2em;
+  height: 1px;
+  opacity: .5;
+  background: currentColor;
+}
+/* Balance the letter spacing after the last digit. */
+.wedding-date::after { margin-left: -.16em; }
 
 /* Cotton paper with a double keyline */
 .card {
@@ -562,7 +571,6 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .countdown h2 { font-size: min(10vw, 60px); }
   .clock div { min-width: 20vw; }
   .clock span { font-size: 10vw; }
-  .wedding-date { top: 88%; font-size: clamp(36px, 11.2vw, 68px); }
   .olive { width: 64%; }
   .lights { width: 82%; }
   .hill { width: 64%; bottom: 21%; }
@@ -656,7 +664,8 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .venue { top: 50%; }
   .card h2, .countdown h2, .farewell h2 { font-size: 28px; }
   .clock { margin-top: 2svh; }
-  .clock span, .wedding-date { font-size: 32px; }
+  .clock span { font-size: 32px; }
+  .wedding-date { margin-top: 10px; font-size: 18px; }
   .farewell { font-size: 16px; }
   .farewell img { margin-block: 2svh; }
   .farewell h3 { margin-bottom: .5em; }
