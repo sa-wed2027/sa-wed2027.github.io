@@ -17,12 +17,17 @@ const shade = document.querySelector('.shade');
 const haze = document.querySelector('.haze');
 const root = document.documentElement;
 const pages = document.querySelector('main');
+const viewport = window.visualViewport;
 const mobile = matchMedia('(pointer: coarse), (max-width: 700px), (max-height: 540px)');
 let active = -1;
 
 function selectScene(index) {
   if (active === index) return;
   active = index;
+  root.classList.toggle('looking-up', index === last);
+  // Let a return swipe pass several scenes. Restore single stops at the start.
+  if (index === last) root.classList.add('returning');
+  if (!mobile.matches && index === 0) root.classList.remove('returning');
   scenes.forEach((scene, i) => {
     scene.inert = i !== index;
     if (i === index) markers[i].setAttribute('aria-current', 'location');
@@ -89,7 +94,8 @@ function layer(element, stops, x, y, angle = 0, depth = 0) {
 
 function buildTracks() {
   scenes.forEach((scene, index) => {
-    const offsets = [-.57, -.06, 0, .06, .57].filter(d => index + d >= 0 && index + d <= last);
+    const offsets = index === last ? [-.29, -.02, 0]
+      : [-.57, -.06, 0, .06, .57].filter(d => index + d >= 0 && index + d <= last);
     track(scene, offsets.map(d => [index + d, {
       opacity: Math.abs(d) > .06 ? 0 : 1,
       transform: `translate3d(0, ${-d * 16}%, 0)`
@@ -101,13 +107,13 @@ function buildTracks() {
   if (!reducedMotion.matches) {
     track(panorama, scenes.map((_, i) => [i, { transform: `scale(${1 + .022 * (last - i)})` }]));
   }
-  track(camera, [[6.05, { transform: 'translateY(0%)' }], [7, { transform: 'translateY(100%)' }]]);
+  track(camera, [[6.35, { transform: 'translateY(0%)' }], [7, { transform: 'translateY(100%)' }]]);
   fade(flock, [[.28, .8], [1, 0]]);
   fade(shade, [[1.3, 0], [2, 1], [2.7, 0]]);
-  fade(haze, [[5.1, 0], [5.93, 1], [6, 1], [6.7, 0]]);
+  fade(haze, [[5.1, 0], [5.93, 1], [6, 1], [6.26, 0]]);
   layer(couple, [[0, 1], [.74, 0]], 0, 29, 0, 160);
   layer(olive, [[1.17, 0], [1.98, 1], [2.18, 1], [3, 1, .84], [4, 1, .91],
-    [4.71, 1], [6.05, 1], [7, 0]], -12, -60, -8, 205);
+    [4.71, 1], [6.35, 1], [7, 0]], -12, -60, -8, 205);
   layer(hill, [[1.34, 0], [2, 1], [2.18, 1], [3, 0]], 28, 4, 0, -135);
   layer(town, [[2.18, 0], [3, 1], [3.82, 0]], 7, 61, 0, -145);
   layer(garden, [[2.44, 0], [3, 1], [3.56, 0]], -18, 83, -5, 245);
@@ -170,6 +176,7 @@ function syncPage() {
   const nearest = Math.round(position);
   if (Math.abs(position - nearest) < .04) {
     settled = nearest;
+    if (nearest === 0) root.classList.remove('returning');
     showPage(nearest);
   } else if (Math.abs(position - settled) > .2) {
     showPage(position > settled ? Math.ceil(position) : Math.floor(position));
@@ -195,12 +202,19 @@ function syncScene() {
   }
 }
 
+// Safari can pan the outer document to reveal an input. Once the keyboard
+// closes, restore the painting's offset without moving the scene scroller.
+function alignPainting() {
+  if (!mobile.matches || (viewport && (viewport.scale !== 1 || viewport.height < step - 80))) return;
+  const inset = pages.offsetTop;
+  if (Math.abs(window.scrollY - inset) > .5) window.scrollTo({ top: inset, behavior: 'instant' });
+}
+
 function measure() {
   step = scenes[1].parentElement.getBoundingClientRect().height;
   if (mobile.matches) {
     // Leave image pixels above and below the visible area for Safari's glass.
-    const inset = pages.offsetTop;
-    if (window.scrollY !== inset) window.scrollTo({ top: inset, behavior: 'instant' });
+    alignPainting();
     settled = Math.max(0, Math.min(last, Math.round(pages.scrollTop / step)));
     showPage(settled);
     return;
@@ -212,7 +226,8 @@ function scheduleSync() {
   if (!frame) frame = requestAnimationFrame(syncScene);
 }
 window.addEventListener('scroll', () => {
-  if (!mobile.matches) scheduleSync();
+  if (mobile.matches) requestAnimationFrame(alignPainting);
+  else scheduleSync();
 }, { passive: true });
 pages.addEventListener('scroll', () => {
   if (mobile.matches) scheduleSync();
@@ -264,13 +279,59 @@ const confirmation = document.querySelector('.confirmation');
 // Scroll the card itself so the invitation doesn't snap to another scene.
 const replyScene = form.closest('.scene');
 const replyCard = form.closest('.card');
-const viewport = window.visualViewport;
+
+function canScrollReply(delta) {
+  return delta > 0
+    ? replyCard.scrollTop + replyCard.clientHeight < replyCard.scrollHeight - 1
+    : replyCard.scrollTop > 1;
+}
+
+// Keep wheel/trackpad scrolling inside a long form until it reaches an edge.
+replyCard.addEventListener('wheel', event => {
+  if (event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
+      canScrollReply(event.deltaY) || scenes[active] !== replyScene) return;
+  event.preventDefault();
+  const scroller = mobile.matches ? pages : document.scrollingElement;
+  scroller.scrollTo({
+    top: (active + Math.sign(event.deltaY)) * step,
+    behavior: mobile.matches || reducedMotion.matches ? 'instant' : 'smooth'
+  });
+}, { passive: false });
+
+// Safari doesn't always pass a swipe from this nested form to main. Leave
+// taps, text editing and internal scrolling native. At either end, advance
+// only if neither the form nor the invitation consumed the gesture.
+let replySwipe;
+replyCard.addEventListener('touchstart', event => {
+  replySwipe = null;
+  if (!mobile.matches || event.touches.length !== 1 || replyScene.classList.contains('keyboard-open')) return;
+  const { clientX, clientY } = event.touches[0];
+  replySwipe = {
+    x: clientX, y: clientY, page: pages.scrollTop, top: replyCard.scrollTop,
+    canGoDown: canScrollReply(1), canGoUp: canScrollReply(-1)
+  };
+}, { passive: true });
+replyCard.addEventListener('touchend', event => {
+  const start = replySwipe;
+  replySwipe = null;
+  if (!start || event.touches.length || Math.abs(pages.scrollTop - start.page) > 1 ||
+      Math.abs(replyCard.scrollTop - start.top) > 1 || replyScene.classList.contains('keyboard-open')) return;
+  const { clientX, clientY } = event.changedTouches[0];
+  const dy = start.y - clientY;
+  if (Math.abs(dy) < 44 || Math.abs(dy) <= Math.abs(start.x - clientX)) return;
+  if (dy > 0 ? start.canGoDown : start.canGoUp) return;
+  pages.scrollTo({ top: (active + Math.sign(dy)) * step, behavior: 'instant' });
+}, { passive: true });
+
 function fitReply() {
   const field = document.activeElement;
   const typing = form.contains(field) && viewport.scale === 1 && viewport.height < step - 80;
   replyScene.classList.toggle('keyboard-open', typing);
-  if (!typing) return;
-  replyScene.style.setProperty('--visible-top', `${viewport.offsetTop + (mobile.matches ? pages.offsetTop : 0)}px`);
+  if (!typing) {
+    alignPainting();
+    return;
+  }
+  replyScene.style.setProperty('--visible-top', `${viewport.offsetTop + (mobile.matches ? window.scrollY : 0)}px`);
   replyScene.style.setProperty('--visible-height', `${viewport.height}px`);
   const card = replyCard.getBoundingClientRect();
   const input = field.getBoundingClientRect();
