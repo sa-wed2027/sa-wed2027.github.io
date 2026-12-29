@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Join Sabah and Adel for their wedding in Marseille, France, on 4 September 2027.">
   <title>Sabah &amp; Adel · 4 September 2027 · Marseille</title>
-  <link rel="stylesheet" href="invitation.css?v=terrace6">
-  <script defer src="invitation.js?v=terrace5"></script>
+  <link rel="stylesheet" href="invitation.css?v=reply2">
+  <script defer src="invitation.js?v=reply1"></script>
   <script defer src="water.js?v=4"></script>
 </head>
 <body>
@@ -53,10 +53,7 @@
       </div>
     </div>
     <div class="shade"></div>
-    <picture>
-      <source media="(max-aspect-ratio: 4/5)" srcset="assets/portrait.webp">
-      <img class="haze" src="assets/sea.webp" alt="" fetchpriority="low">
-    </picture>
+    <div class="haze"></div>
   </div>
 
   <nav class="progress" aria-label="Jump to a scene">
@@ -137,19 +134,29 @@
           <div class="engraving envelope" aria-hidden="true"></div>
           <h2 id="rsvp-title">RSVP</h2>
           <form id="response">
-            <label for="guest">Full name</label>
-            <input id="guest" name="guest" autocomplete="name" required pattern=".*\S.*" maxlength="120">
+            <label class="name-line">
+              <input name="guest" id="guest" placeholder=" " autocomplete="name" required pattern=".*\S.*" maxlength="120">
+              <span>Your full name</span>
+            </label>
             <fieldset>
               <legend>Will you join us?</legend>
-              <label><input required name="attendance" type="radio" value="yes"> Joyfully accept</label>
-              <label><input name="attendance" type="radio" value="no"> Regretfully decline</label>
+              <div class="answers">
+                <label>
+                  <input required name="attendance" type="radio" value="yes">
+                  <svg aria-hidden="true" viewBox="0 0 24 22"><path id="heart" d="M12 20C9 17 2 12 2 6.8C2 1.1 9-.1 12 6C15 0 22 1 22 6.4C22 11.6 15.5 17 12 20Z"/></svg>
+                  Joyfully accept
+                </label>
+                <label>
+                  <input name="attendance" type="radio" value="no">
+                  <svg aria-hidden="true" viewBox="0 0 24 22"><use href="#heart"/></svg>
+                  Regretfully decline
+                </label>
+              </div>
             </fieldset>
-            <div id="party" hidden>
-              <label for="guests">Number attending, including you</label>
-              <input id="guests" name="guests" type="number" inputmode="numeric" min="1" value="1" required disabled>
-            </div>
-            <label for="note">A note for us <em>(optional)</em></label>
-            <input id="note" name="note" maxlength="500">
+            <label class="name-line" id="party" hidden>
+              <input id="plus-one" name="plusOne" placeholder=" " autocomplete="off" maxlength="120" disabled>
+              <span>Your +1’s name (optional)</span>
+            </label>
             <button type="submit" class="action caps">Send RSVP</button>
           </form>
           <div class="confirmation" tabindex="-1" hidden>
@@ -175,11 +182,15 @@
     <section id="contact" aria-labelledby="contact-title">
       <div class="scene">
         <div class="farewell">
-          <div class="stars" aria-hidden="true">✧ <span>✦</span> ✧</div>
+          <svg class="returning-gulls" aria-hidden="true" viewBox="0 0 160 54" fill="currentColor">
+            <use href="#gull" transform="translate(5 26) scale(.6)"/>
+            <use href="#gull" transform="translate(50 3) rotate(6)"/>
+            <use href="#gull" transform="translate(114 21) rotate(-8) scale(.76)"/>
+          </svg>
           <h2 id="contact-title">See you in Marseille!</h2>
           <p>We can’t wait to celebrate with you.</p>
           <img src="../assets/lettering.webp" alt="Sabah &amp; Adel" width="2107" height="435">
-          <h3 class="caps">Get in touch</h3>
+          <h3 class="caps ornament">Get in touch</h3>
           <address>
             <div>Sabah <span>+33 6 •• •• •• ••</span></div>
             <div>Adel <span>+33 6 •• •• •• ••</span></div>

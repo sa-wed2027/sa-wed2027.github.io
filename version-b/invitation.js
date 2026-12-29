@@ -107,7 +107,7 @@ function buildTracks() {
 
   if (!reducedMotion.matches) {
     // Continue pulling back as the camera tilts into the sky.
-    const zoom = [2.12, 1.94, 1.78, 1.62, 1.48, 1.35, 1.22, 1];
+    const zoom = [2.12, 1.94, 1.78, 1.62, 1.48, 1.35, 1.35, 1];
     track(panorama, zoom.map((scale, i) => [i, { transform: `scale(${scale})` }]));
   }
   track(camera, [[tiltStart, { transform: 'translateY(0%)' }], [7, { transform: 'translateY(100%)' }]]);
@@ -123,8 +123,8 @@ function buildTracks() {
   const celebration = [[3.29, 0], [4, 1], [4.71, 0]];
   layer(lights, celebration, 10, -70, 0, 120);
   // Pull away from the rail into the covered terrace before revealing the table.
-  layer(balcony, [[3.29, 0, 1.52], [4, 1, 1.52], [5, 1], [6, 0]], 0, 0);
-  layer(table, [[4.29, 0], [5, 1], [5.71, 0]], 0, 70, 0, 170);
+  layer(balcony, [[3.29, 0, 1.52], [4, 1, 1.52], [5, 1], [6, 1], [tiltStart, 1], [6.82, 0]], 0, 0);
+  layer(table, [[4.29, 0], [5, 1], [6, 1], [tiltStart, 1], [6.75, 0]], 0, 35, 0, 100);
 }
 
 function clearTracks() {
@@ -441,7 +441,7 @@ if (viewport) {
 function updateAttendance() {
   const attending = form.elements.attendance.value === 'yes';
   party.hidden = !attending;
-  form.elements.guests.disabled = !attending;
+  form.elements.plusOne.disabled = !attending;
 }
 form.addEventListener('change', updateAttendance);
 window.addEventListener('pageshow', updateAttendance);
@@ -450,8 +450,9 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   // Preview only. Connect the Google Sheets submission here before launch.
   const attending = form.elements.attendance.value === 'yes';
+  const plusOne = form.elements.plusOne.value.trim();
   confirmation.querySelector('p').textContent = attending
-    ? 'We can’t wait to see you in Marseille.'
+    ? `We can’t wait to see you${plusOne ? ' and ' + plusOne : ''} in Marseille.`
     : 'We’ll miss you and will be thinking of you on the day.';
   form.hidden = true;
   confirmation.hidden = false;
