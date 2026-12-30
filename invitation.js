@@ -529,7 +529,7 @@ function animateGulls() {
   size.observe(document.querySelector('.farewell'));
   const birds = [...document.querySelectorAll('.glider')].map((group, i) => ({
     group, wing: group.querySelector('path'), phase: i * 2.3,
-    start: [2.4, .65, 4.1][i], duration: .8, beats: [2, 1, 2][i]
+    start: [.42, .27, .61][i], duration: [.95, 1.02, .87][i], beats: [4, 5, 4][i]
   }));
   const glide = [6,-7, 12,-8, 18,-10, 25,-8, 17,-8, 12,-6, 6,-4];
   const raised = [5,-9, 10,-12, 16,-16, 20,-17, 15,-13, 11,-10, 6,-6];
@@ -545,9 +545,9 @@ function animateGulls() {
     const progress = (t - bird.start) / bird.duration;
     if (progress < -.32) return glide;
     if (progress > bird.beats + .46) {
-      bird.start = t + 3 + Math.random() * 5;
-      bird.duration = .65 + Math.random() * .23;
-      bird.beats = Math.random() < .6 ? 1 : 2;
+      bird.start = t + .32 + Math.random() * .36;
+      bird.duration = .86 + Math.random() * .21;
+      bird.beats = 3 + Math.floor(Math.random() * 3);
       return glide;
     }
     if (progress < 0) return mix(glide, raised, 1 + progress / .32);
@@ -595,9 +595,9 @@ function animateGulls() {
         if (elapsed < bird.start - .32 * bird.duration || elapsed > bird.start + bird.beats * bird.duration + .46 * bird.duration) {
           bird.start = elapsed + [.47, .32, .64][i];
           bird.duration = [.96, 1.04, .91][i];
-          bird.beats = 2;
+          bird.beats = 4;
         } else {
-          bird.beats += 2;
+          bird.beats = Math.max(bird.beats, Math.ceil((elapsed - bird.start) / bird.duration) + 4);
         }
       });
     }

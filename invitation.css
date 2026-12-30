@@ -640,6 +640,26 @@ h1 img, .farewell img { width: 100%; height: auto; }
 .paged .flight { height: 100dvh; }
 .flight-path { height: 100%; display: grid; place-items: center; }
 .returning-gulls { overflow: visible; width: var(--wingspan); }
+/* Keep depth independent of the camera so the flock can approach while
+   the card is still, then recede long after the tilt has finished. */
+@media (prefers-reduced-motion: no-preference) {
+  .returning-gulls {
+    transform: translate(-22%, 18%) scale(.23);
+    transition: transform 650ms ease, scale 1.1s ease, translate 1.1s ease, opacity 1s;
+  }
+  .flying .returning-gulls {
+    transform: translate(0, 0) scale(1);
+    transition: transform 4.2s cubic-bezier(.36,.1,.26,1), scale 1.1s ease, translate 1.1s ease, opacity 1s;
+  }
+  :is(.climbing, .looking-up) .returning-gulls {
+    scale: .18;
+    translate: min(18vw, 230px) -6svh;
+    opacity: .58;
+    transition: transform 2s ease-out,
+                scale 18s cubic-bezier(.2,.35,.42,1) 2.5s,
+                translate 18s ease-out 2.5s, opacity 18s ease-out 2.5s;
+  }
+}
 .farewell { padding-top: calc(min(28vw, 135px) * .3375 + 2vh); }
 @media (max-width: 1060px) and (min-height: 541px), (orientation: portrait) {
   .gifts { translate: 0 5vh; }
