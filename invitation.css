@@ -626,7 +626,40 @@ h1 img, .farewell img { width: 100%; height: auto; }
 .gifts p { margin-top: 2vh; text-wrap: pretty; }
 .farewell { width: 90%; font-size: clamp(19px, 2.65vh, 32px); }
 .farewell p { margin-top: .85em; font-style: italic; }
-.returning-gulls { overflow: visible; display: block; width: min(28vw, 135px); margin: 0 auto 2vh; opacity: .7; }
+/* One flock in front of the haze, behind both pages of text. */
+.flight {
+  --takeoff-x: -26%;
+  --takeoff-y: 6%;
+  --wingspan: min(28vw, 135px);
+  position: absolute;
+  top: var(--sky-bleed, 0px);
+  width: 100%;
+  height: 100svh;
+  opacity: 0;
+}
+.paged .flight { height: 100dvh; }
+.flight-path { height: 100%; display: grid; place-items: center; }
+.returning-gulls { overflow: visible; width: var(--wingspan); }
+.farewell { padding-top: calc(min(28vw, 135px) * .3375 + 2vh); }
+@media (max-width: 1060px) and (min-height: 541px) {
+  .flight {
+    --takeoff-x: -17%;
+    --takeoff-y: min(39%, calc(var(--pot-height, 350px) / 2 + 6vh));
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .flight { --takeoff-x: -36%; --wingspan: 11vw; }
+  .farewell { padding-top: min(11vh, 48px); }
+}
+.paged.playing .flight { transition: transform 880ms ease-in-out, opacity 500ms ease; }
+.paged.playing .flight-path { transition: transform 900ms ease-in-out; }
+/* Rise first, then ease back into view as the camera catches up. */
+.paged.playing.looking-up .flight {
+  transition: transform 1480ms cubic-bezier(.36,.8,.42,1.34), opacity 460ms ease;
+}
+.paged.playing.looking-up .flight-path {
+  transition: transform 1480ms cubic-bezier(.35,.07,.35,1);
+}
 .farewell img { width: min(65%, 35vh, 360px); margin: 4vh auto 7vh; }
 .farewell h3 { margin-bottom: 1.65em; }
 address {
@@ -735,7 +768,7 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .story-copy { top: 39%; width: 72%; max-width: 36em; font-size: 15px; }
   .story-copy p { margin: .4em auto; }
   .story-copy p:nth-of-type(2) br { display: none; }
-  .story-copy .ornament, .returning-gulls { overflow: visible; display: none; }
+  .story-copy .ornament { display: none; }
   .card { max-width: 55vw; padding: 22px 26px; font-size: 16px; }
   .venue { top: 47%; }
   #ceremony .venue { top: 50%; left: max(30%, calc(var(--edge) + min(25vw, 170px))); width: min(50%, 340px); }

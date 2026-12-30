@@ -15,6 +15,8 @@ const table = document.querySelector('.table');
 const flock = document.querySelector('.flock');
 const shade = document.querySelector('.shade');
 const haze = document.querySelector('.haze');
+const flight = document.querySelector('.flight');
+const flightPath = flight.querySelector('.flight-path');
 const root = document.documentElement;
 const pages = document.querySelector('main');
 const viewport = window.visualViewport;
@@ -25,6 +27,7 @@ function selectScene(index) {
   if (active === index) return;
   active = index;
   root.classList.toggle('looking-up', index === last);
+  root.classList.toggle('flying', index >= last - 1);
   scenes.forEach((scene, i) => {
     scene.inert = i !== index;
     if (i === index) markers[i].setAttribute('aria-current', 'location');
@@ -111,6 +114,21 @@ function buildTracks() {
     track(panorama, zoom.map((scale, i) => [i, { transform: `scale(${scale})` }]));
   }
   track(camera, [[tiltStart, { transform: 'translateY(0%)' }], [7, { transform: 'translateY(100%)' }]]);
+  // Keep the flock independent of both cards and the moving horizon.
+  const approach = { transform: 'translateY(var(--takeoff-y))' };
+  const aboveTitle = 'calc(var(--farewell-height, 400px) / -2 + var(--wingspan) * .16875)';
+  track(flight, [
+    [5.26, { ...approach, opacity: 0 }],
+    [6, { ...approach, opacity: .76 }],
+    [6.54, { transform: `translateY(calc(${aboveTitle} - 7%))`, opacity: .9 }],
+    [7, { transform: `translateY(${aboveTitle})`, opacity: .7 }]
+  ]);
+  track(flightPath, [
+    [5.26, { transform: 'translateX(-38%) scale(.44)' }],
+    [6, { transform: 'translateX(var(--takeoff-x)) scale(.72)' }],
+    [6.54, { transform: 'translateX(-9%) scale(1.13)' }],
+    [7, { transform: 'translateX(0%) scale(1)' }]
+  ]);
   fade(flock, [[.28, .8], [1, 0]]);
   fade(shade, [[1.3, 0], [2, 1], [2.7, 0]]);
   fade(haze, [[5.1, 0], [5.93, 1], [6, 1], [6.26, 0]]);
@@ -468,6 +486,15 @@ confirmation.querySelector('button').addEventListener('click', () => {
 // The wrist leads each stroke. The tips trail on the downstroke and tuck
 // inward on recovery. Coordinates describe one wing, mirrored by the SVG.
 function animateGulls() {
+  // Measured in layout space so the cards' entrance transforms don't move the birds.
+  const size = new ResizeObserver(entries => {
+    for (const { target } of entries) {
+      const key = target.matches('.gifts') ? '--pot-height' : '--farewell-height';
+      flight.style.setProperty(key, target.offsetHeight + 'px');
+    }
+  });
+  size.observe(document.querySelector('.gifts'));
+  size.observe(document.querySelector('.farewell'));
   const birds = [...document.querySelectorAll('.glider')].map((group, i) => ({
     group, wing: group.querySelector('path'), phase: i * 2.3,
     start: [2.4, .65, 4.1][i], duration: .8, beats: [2, 1, 2][i]
@@ -525,9 +552,21 @@ function animateGulls() {
     }
     request = requestAnimationFrame(fly);
   }
+  let climbing = false;
   function syncFlight() {
     cancelAnimationFrame(request);
-    if (reducedMotion.matches || document.hidden || !root.classList.contains('looking-up')) return;
+    if (reducedMotion.matches || document.hidden || !root.classList.contains('flying')) return;
+    const rising = root.classList.contains('looking-up');
+    if (rising && !climbing) {
+      // The lead bird lifts first. Never interrupt a stroke already in progress.
+      birds.forEach((bird, i) => {
+        if (elapsed < bird.start - .32 * bird.duration || elapsed > bird.start + bird.beats * bird.duration + .46 * bird.duration) {
+          bird.start = elapsed + [.45, .22, .58][i];
+          bird.beats = 1;
+        }
+      });
+    }
+    climbing = rising;
     previous = performance.now();
     request = requestAnimationFrame(fly);
   }
