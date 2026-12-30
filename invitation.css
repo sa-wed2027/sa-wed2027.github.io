@@ -206,7 +206,7 @@ h2 {
   content: "";
   position: absolute;
   inset: 0 0 53%;
-  background: url(assets/coast/terrace.webp?v=4) center top / 100% 333.333% no-repeat;
+  background: url(assets/coast/terrace.webp?v=olive1) center top / 100% 333.333% no-repeat;
 }
 .balcony::after {
   inset: calc(47% - 1px) 0 0;
@@ -669,7 +669,7 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .balcony {
     inset: -6px -2% -6%;
     --depth: .55;
-    background: url(assets/coast/terrace-tall.webp?v=4) center / 100% 100% no-repeat;
+    background: url(assets/coast/terrace-tall.webp?v=olive1) center / 100% 100% no-repeat;
     -webkit-mask: url(assets/coast/terrace-opening.svg?v=2) center / 100% 100% no-repeat;
     mask: url(assets/coast/terrace-opening.svg?v=2) center / 100% 100% no-repeat;
   }
