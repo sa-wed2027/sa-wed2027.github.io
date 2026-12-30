@@ -120,12 +120,12 @@ function buildTracks() {
   track(flight, [
     [5.26, { ...approach, opacity: 0 }],
     [6, { ...approach, opacity: .76 }],
-    [6.54, { transform: `translateY(calc(${aboveTitle} - 7%))`, opacity: .9 }],
+    [6.46, { transform: 'translateY(-37%)', opacity: .9 }],
     [7, { transform: `translateY(${aboveTitle})`, opacity: .7 }]
   ]);
   track(flightPath, [
     [5.26, { transform: 'translateX(-38%) scale(.44)' }],
-    [6, { transform: 'translateX(var(--takeoff-x)) scale(.72)' }],
+    [6, { transform: 'translateX(var(--takeoff-x)) scale(.87)' }],
     [6.54, { transform: 'translateX(-9%) scale(1.13)' }],
     [7, { transform: 'translateX(0%) scale(1)' }]
   ]);
@@ -154,6 +154,7 @@ function clearTracks() {
 }
 
 function setupMotion() {
+  stopAscent();
   root.classList.remove('playing');
   clearTracks();
   root.classList.toggle('paged', mobile.matches);
@@ -200,9 +201,39 @@ const clampPage = index => Math.max(0, Math.min(last, index));
 // The painting and the scroller are moved together, so they can't disagree.
 let destination = 0;
 let departed = -Infinity;
+// Desktop scroll timelines normally inherit the browser's short scroll duration.
+// Give the final ascent its own pace, interruptible by the next navigation.
+let ascent;
+function stopAscent() {
+  if (!ascent) return;
+  cancelAnimationFrame(ascent);
+  ascent = null;
+  root.classList.remove('climbing');
+}
+
 function goToPage(index) {
-  destination = clampPage(index);
+  const target = clampPage(index);
+  if (ascent && target === last) return;
+  stopAscent();
+  destination = target;
   departed = performance.now();
+  if (!mobile.matches && !reducedMotion.matches && target === last && active === last - 1) {
+    const start = scrollY / pageHeight();
+    const began = departed;
+    root.classList.add('climbing');
+    function rise(now) {
+      const t = Math.min(1, Math.max(0, (now - began) / 2650));
+      const progress = t * (1.5 - .5 * t);
+      window.scrollTo({ top: (start + (last - start) * progress) * step, behavior: 'instant' });
+      if (t < 1) ascent = requestAnimationFrame(rise);
+      else {
+        ascent = null;
+        root.classList.remove('climbing');
+      }
+    }
+    ascent = requestAnimationFrame(rise);
+    return;
+  }
   if (mobile.matches) showPage(destination);
   (mobile.matches ? pages : document.scrollingElement).scrollTo({
     top: destination * pageHeight(),
@@ -212,6 +243,7 @@ function goToPage(index) {
 
 function currentPage() {
   if (mobile.matches) return active;
+  if (ascent) return destination;
   // While still gliding, count from where the page is heading.
   if (performance.now() - departed < 1000) return destination;
   return clampPage(Math.round(scrollY / pageHeight()));
@@ -556,13 +588,16 @@ function animateGulls() {
   function syncFlight() {
     cancelAnimationFrame(request);
     if (reducedMotion.matches || document.hidden || !root.classList.contains('flying')) return;
-    const rising = root.classList.contains('looking-up');
+    const rising = root.classList.contains('looking-up') || root.classList.contains('climbing');
     if (rising && !climbing) {
       // The lead bird lifts first. Never interrupt a stroke already in progress.
       birds.forEach((bird, i) => {
         if (elapsed < bird.start - .32 * bird.duration || elapsed > bird.start + bird.beats * bird.duration + .46 * bird.duration) {
-          bird.start = elapsed + [.45, .22, .58][i];
-          bird.beats = 1;
+          bird.start = elapsed + [.47, .32, .64][i];
+          bird.duration = [.96, 1.04, .91][i];
+          bird.beats = 2;
+        } else {
+          bird.beats += 2;
         }
       });
     }

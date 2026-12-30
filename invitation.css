@@ -122,10 +122,10 @@ h2 {
 /* Start tilting as the horizon comes into focus. */
 .paged.playing.looking-up .haze { transition: opacity 400ms ease-out; }
 .paged.playing.looking-up :is(.camera, .panorama) {
-  transition: transform 1250ms cubic-bezier(.42,0,.24,1) 225ms;
+  transition: transform 2200ms cubic-bezier(.42,0,.24,1) 480ms;
 }
 .paged.playing.looking-up #contact .scene {
-  transition: opacity 560ms ease-out 915ms, transform 680ms ease-out 795ms;
+  transition: opacity 700ms ease-out 1920ms, transform 820ms ease-out 1800ms;
 }
 .camera, .sea, .upper-sky { position: absolute; }
 .panorama {
@@ -149,7 +149,7 @@ h2 {
   backdrop-filter: blur(9px);
 }
 .paged.playing.looking-up :is(.table, .balcony) {
-  transition: opacity 780ms ease-in 285ms, transform 950ms ease-in 225ms;
+  transition: opacity 1200ms ease-in 560ms, transform 1450ms ease-in 480ms;
 }
 .shade {
   position: absolute;
@@ -629,7 +629,7 @@ h1 img, .farewell img { width: 100%; height: auto; }
 /* One flock in front of the haze, behind both pages of text. */
 .flight {
   --takeoff-x: -26%;
-  --takeoff-y: 6%;
+  --takeoff-y: -20%;
   --wingspan: min(28vw, 135px);
   position: absolute;
   top: var(--sky-bleed, 0px);
@@ -641,24 +641,30 @@ h1 img, .farewell img { width: 100%; height: auto; }
 .flight-path { height: 100%; display: grid; place-items: center; }
 .returning-gulls { overflow: visible; width: var(--wingspan); }
 .farewell { padding-top: calc(min(28vw, 135px) * .3375 + 2vh); }
-@media (max-width: 1060px) and (min-height: 541px) {
+@media (max-width: 1060px) and (min-height: 541px), (orientation: portrait) {
+  .gifts { translate: 0 5vh; }
   .flight {
-    --takeoff-x: -17%;
-    --takeoff-y: min(39%, calc(var(--pot-height, 350px) / 2 + 6vh));
+    --takeoff-x: -15%;
+    --takeoff-y: clamp(-34%, calc(var(--pot-height, 350px) / -2 - 2vh), -24%);
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .flight { --takeoff-x: -36%; --wingspan: 11vw; }
   .farewell { padding-top: min(11vh, 48px); }
 }
-.paged.playing .flight { transition: transform 880ms ease-in-out, opacity 500ms ease; }
-.paged.playing .flight-path { transition: transform 900ms ease-in-out; }
-/* Rise first, then ease back into view as the camera catches up. */
+.paged.playing .flight { transition: translate 880ms ease-in-out, transform 880ms ease-in-out, opacity 500ms ease; }
+.paged.playing .flight-path { transition: translate 880ms ease-in-out, transform 900ms ease-in-out; }
+/* The flock climbs first. The camera follows and brings the birds
+   back down in the frame, just above the greeting. */
+:root.climbing { scroll-snap-type: none; }
+.paged.playing .flight, .paged.playing .flight-path { translate: 0 0; }
 .paged.playing.looking-up .flight {
-  transition: transform 1480ms cubic-bezier(.36,.8,.42,1.34), opacity 460ms ease;
+  translate: 0 -9dvh;
+  transition: translate 1300ms ease-in-out, transform 1650ms ease-in-out 970ms, opacity 460ms ease;
 }
 .paged.playing.looking-up .flight-path {
-  transition: transform 1480ms cubic-bezier(.35,.07,.35,1);
+  translate: 0 9dvh;
+  transition: translate 1600ms ease-in-out 1050ms, transform 2650ms ease-in-out;
 }
 .farewell img { width: min(65%, 35vh, 360px); margin: 4vh auto 7vh; }
 .farewell h3 { margin-bottom: 1.65em; }
