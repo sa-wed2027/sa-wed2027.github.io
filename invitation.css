@@ -121,7 +121,7 @@ h2 {
 }
 /* Start tilting as the horizon comes into focus. */
 .paged.playing.looking-up .haze { transition: opacity 400ms ease-out; }
-.paged.playing.looking-up .camera {
+.paged.playing.looking-up :is(.camera, .panorama) {
   transition: transform 1250ms cubic-bezier(.42,0,.24,1) 225ms;
 }
 .paged.playing.looking-up #contact .scene {
@@ -131,7 +131,7 @@ h2 {
 .panorama {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 62%;
+  transform-origin: 50% 44%;
 }
 .upper-sky {
   height: 116%;
@@ -140,7 +140,17 @@ h2 {
 }
 .layer, .flock, .couple { position: absolute; }
 .layer { opacity: 0; }
-.haze { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.haze {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #fff6e61a;
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.paged.playing.looking-up :is(.table, .balcony) {
+  transition: opacity 780ms ease-in 285ms, transform 950ms ease-in 225ms;
+}
 .shade {
   position: absolute;
   inset: 62% 0 0;
@@ -187,40 +197,78 @@ h2 {
   transform-origin: left bottom;
 }
 .balcony {
-  width: calc(104% + 32px);
-  bottom: -14px;
-  left: calc(-2% - 16px);
-  height: min(72vh, 46vw);
-  background: url(assets/balcony.webp) center / 100% 100% no-repeat;
-  transform-origin: center bottom;
+  inset: -10px -16px;
+  transform-origin: 50% 42%;
 }
-.paged .balcony {
-  /* Anchor the stonework to the visible viewport, like the venue card. */
-  width: 106%;
-  left: -3%;
-  height: 62vh;
-  height: 62dvh;
-  bottom: calc(100% - var(--sky-bleed) - 100dvh - 6px);
-}
-.paged .balcony span {
-  /* A stone plinth beneath the rail, with the same paper grain as the cards. */
+/* Extend the straight upper shafts to leave sea visible above the rail.
+   Both slices meet 30% down the same transparent watercolor. */
+.balcony::before, .balcony::after {
+  content: "";
   position: absolute;
-  top: calc(100% - 1px);
-  left: 0;
-  width: 100%;
-  height: 180px;
-  background:
-    linear-gradient(#ac805e80, #fff5dd80 5px, transparent 7px, #95623c55 10px, transparent 24px),
-    linear-gradient(#ffe4b9cc, #f8d7aabb),
-    url(assets/sea.webp) center top / cover;
+  inset: 0 0 53%;
+  background: url(assets/coast/terrace.webp?v=4) center top / 100% 333.333% no-repeat;
+}
+.balcony::after {
+  inset: calc(47% - 1px) 0 0;
+  background-position: center bottom;
+  background-size: 100% 142.857%;
 }
 .table {
   width: calc(104% + 56px);
-  bottom: calc(-1% - 16px);
+  bottom: -10px;
   left: calc(-2% - 28px);
-  height: min(35vw, 60vh);
-  object-fit: fill; /* Always reach both sides, so the sea stays beyond the table. */
+  height: min(29vw, 44vh);
   transform-origin: center bottom;
+}
+.table img { width: 100%; height: 100%; }
+/* Anchor each flame to the painted wick so it moves with the table. */
+.flame {
+  position: absolute;
+  top: 36%;
+  height: 4.7%;
+  aspect-ratio: .36;
+  translate: -50% -100%;
+  transform-origin: center bottom;
+}
+.flame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 48% 48% / 78% 78% 22% 22%;
+  background: radial-gradient(ellipse at 50% 70%, white 18%, #fffbc2 47%, #ffb13b 78%);
+  box-shadow: 0 0 5px #ffae32;
+}
+.flame::before {
+  content: "";
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  translate: -50% -50%;
+  height: 580%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, #fff8ac 3%, #ffbe4699 19%, #ff9a303d 45%, transparent);
+  z-index: -1;
+}
+.flame:nth-of-type(1) { left: 13.36%; top: 41.6%; --delay: -.7s; }
+.flame:nth-of-type(2) { left: 31.9%; --delay: -1.35s; }
+.flame:nth-of-type(3) { left: 68.1%; --delay: -.25s; }
+.flame:nth-of-type(4) { left: 86.64%; top: 41.6%; --delay: -1.8s; }
+@media (max-aspect-ratio: 4/5) {
+  .flame:first-of-type, .flame:last-of-type { display: none; }
+  .flame { top: 46.5%; height: 3.5%; }
+  .flame:nth-of-type(2) { left: 33.75%; }
+  .flame:nth-of-type(3) { left: 66.25%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(#rsvp .scene:not([inert])) .flame {
+    animation: flicker 2.15s ease-in-out var(--delay) infinite alternate;
+  }
+}
+@keyframes flicker {
+  0%, 42%, 100% { transform: rotate(0) scale(1); opacity: .95; }
+  16%, 73% { transform: rotate(-4deg) scale(.96, 1.09); opacity: 1; }
+  28%, 64%, 87% { transform: rotate(3deg) scale(1.02, .89); opacity: .72; }
+  53% { transform: rotate(5deg) scale(.96, 1.04); opacity: 1; }
 }
 .couple {
   height: 51%;
@@ -470,34 +518,92 @@ h1 img, .farewell img { width: 100%; height: auto; }
   max-height: calc(100% - 16px);
   margin-bottom: 0;
 }
-.reply .engraving { width: min(8vh, 82px); margin-bottom: 1vh; }
+.card.reply {
+  width: min(85%, 408px);
+  padding: clamp(24px, 3.4vh, 36px) clamp(22px, 4vw, 40px);
+}
+.reply .engraving { width: 52px; margin-bottom: 5px; }
 .reply h2 {
-  font: 400 clamp(29px, 4.4vh, 50px)/1.25 var(--serif);
-  letter-spacing: .17em;
-  text-indent: .17em;
+  font: normal 28px/1.2 var(--serif);
+  letter-spacing: .2em;
+  text-indent: .2em;
 }
-form { font-size: 17px; text-align: left; }
-form > label, #party label, fieldset { display: block; margin-top: clamp(12px, 2.2vh, 22px); }
-input:not([type=radio]) {
+.reply form { font-size: 18px; }
+.name-line {
+  position: relative;
+  display: block;
+  margin: 20px auto 0;
+}
+.name-line input {
+  display: block;
   width: 100%;
-  height: 34px;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid #28465c80;
+  height: 48px;
+  padding: 10px 0 0;
+  border: none;
   border-radius: 0;
+  border-bottom: 1px solid #26466466;
+  background: transparent;
+  text-align: center;
+  font-size: 18px;
+  transition: border-color .25s, box-shadow .25s;
 }
-fieldset { min-width: 0; border: none; }
-fieldset label {
-  display: inline-flex;
+.name-line span {
+  position: absolute;
+  inset: 15px 0 auto;
+  font-style: italic;
+  color: #485e71;
+  pointer-events: none;
+  transition: transform .24s, color .24s;
+}
+.name-line input:focus {
+  outline: none;
+  border-color: #966633;
+  box-shadow: 0 1px 0 #966633;
+}
+.name-line input:focus + span, .name-line input:not(:placeholder-shown) + span {
+  transform: translateY(-20px) scale(.8);
+  color: #795424;
+}
+.reply fieldset { margin: 22px 0 0; min-width: 0; border: 0; }
+.reply legend { margin: auto; font-size: 21px; }
+.answers {
+  display: flex;
+  justify-content: center;
   align-items: center;
-  margin: 6px 10px 0 0;
-  cursor: pointer;
-  font-size: 16px;
-  gap: 6px;
+  margin-top: 6px;
 }
-input[type=radio] { margin: 0; accent-color: var(--ink); width: 16px; height: 16px; }
-#party:not([hidden]) { display: flex; align-items: end; gap: 12px; }
-#party input { width: 48px; text-align: center; }
+.answers label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40%;
+  min-height: 48px;
+  font: italic 21px var(--serif);
+  cursor: pointer;
+}
+.answers label + label { border-left: 1px solid #92683655; }
+.answers input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.answers span { padding: 3px 8px; border-bottom: 2px solid transparent; transition: border-color .2s; }
+.answers label:hover span { border-color: #92683655; }
+.answers input:checked + span { color: #854627; border-color: #a16942; }
+.answers input:focus-visible + span { outline: 1px dashed currentColor; outline-offset: 3px; }
+.reply .action {
+  width: min(100%, 220px);
+  margin-top: 22px;
+  padding: 13px 10px;
+  background: #244563;
+  box-shadow: inset 0 0 0 3px #244563, inset 0 0 0 4px #f7e6bf91;
+  font-size: 12px;
+}
+.confirmation p { overflow-wrap: anywhere; }
 .action {
   display: block;
   padding: 15px 20px;
@@ -517,8 +623,7 @@ input[type=radio] { margin: 0; accent-color: var(--ink); width: 16px; height: 16
 .gifts p { margin-top: 2vh; text-wrap: pretty; }
 .farewell { width: 90%; font-size: clamp(19px, 2.65vh, 32px); }
 .farewell p { margin-top: .85em; font-style: italic; }
-.stars { margin-bottom: 2.5vh; }
-.stars span { font-size: 1.5em; vertical-align: .2em; margin: 0 .25em; }
+.returning-gulls { display: block; width: min(28vw, 135px); margin: 0 auto 2vh; opacity: .7; }
 .farewell img { width: min(65%, 35vh, 360px); margin: 4vh auto 7vh; }
 .farewell h3 { margin-bottom: 1.65em; }
 address {
@@ -537,29 +642,10 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .garden { width: 66%; }
   #ceremony .venue { left: 50%; top: 32%; width: min(86%, 430px); }
   .hill { width: 34%; bottom: 28%; }
-  /* Frame both ends of the painting, joining the rail between two columns. */
-  .balcony {
-    --rail-width: 357%;
-    --crop: 7.7%;
-    width: 100%;
-    left: 0;
-    height: 60vh;
-    background: none;
-  }
-  .balcony::before, .balcony::after {
-    content: "";
-    position: absolute;
-    inset: 0 50% 0 0;
-    background: url(assets/balcony.webp) var(--crop) bottom / var(--rail-width) 100% no-repeat;
-  }
-  .balcony::after {
-    inset: 0 0 0 50%;
-    background-position-x: calc(100% - var(--crop));
-  }
   .story-copy { width: min(78%, 24em); }
 }
 @media (max-aspect-ratio: 4/5) {
-  .panorama { transform-origin: 50% 65%; }
+  .panorama { transform-origin: 50% 43%; }
   .upper-sky { width: 146%; left: -23%; }
   .invitation { top: 32%; }
   h1 { width: 91vw; margin-block: 3.2vh; }
@@ -578,12 +664,25 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .garden { width: 74%; }
   .engraving.hall { width: min(13vh, 119px); }
   .balcony {
-    --rail-width: 532%;
-    --crop: 7.9%;
+    inset: -6px -2% -6%;
+    --depth: .55;
+    background: url(assets/coast/terrace-tall.webp?v=4) center / 100% 100% no-repeat;
+    -webkit-mask: url(assets/coast/terrace-opening.svg?v=2) center / 100% 100% no-repeat;
+    mask: url(assets/coast/terrace-opening.svg?v=2) center / 100% 100% no-repeat;
   }
-  .paged .balcony { height: min(58dvh, 108vw); }
-  .table { height: min(78vw, 52vh); }
-  .paged .table { height: min(101vw, 60dvh); }
+  .balcony::before, .balcony::after { content: none; }
+  .table { height: min(85vw, 43vh); }
+  .paged .table {
+    height: min(82vw, 40dvh);
+    bottom: calc(100% - var(--sky-bleed) - 105dvh);
+  }
+  .paged .table::after {
+    content: "";
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    height: 180px;
+    background: linear-gradient(#f7f2e7, #d6c6b5);
+  }
   .story-copy { top: 32%; width: 84%; }
   .story-copy p { margin: .75em auto; max-width: 23em; }
   .venue { top: 39%; padding-block: max(24px, 3.5vh); }
@@ -600,13 +699,10 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
     max-height: calc(100% - 2 * var(--top) - 8vh);
     margin-bottom: 8vh; /* Leave the wedding table in view below the card. */
   }
-  .reply form { font-size: 16px; }
-  .reply fieldset label { min-height: 44px; font-size: 15px; margin: 0 5px 0 0; }
-  .reply input:not([type=radio]), .text-button { min-height: 44px; }
-  .reply input[type=radio] { width: 18px; height: 18px; }
-  .reply form > label, .reply fieldset, #party label { margin-top: 12px; }
-  #party:not([hidden]) { align-items: center; }
-  #party input { flex-shrink: 0; }
+  .card.reply { width: min(87%, 360px); padding: 24px clamp(18px, 6vw, 26px); }
+  .reply .engraving { width: 40px; }
+  .name-line, .reply fieldset { margin-top: 16px; }
+  .reply .action { margin-top: 16px; }
   .clock { font-size: 10px; }
 }
 @media (max-height: 700px) {
@@ -635,7 +731,7 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .paged .countdown { top: 35%; }
   .story-copy { top: 39%; width: 72%; max-width: 36em; font-size: 15px; }
   .story-copy p { margin: .4em auto; }
-  .story-copy .ornament, .stars { display: none; }
+  .story-copy .ornament, .returning-gulls { display: none; }
   .card { max-width: 55vw; padding: 22px 26px; font-size: 16px; }
   .venue { top: 47%; }
   #ceremony .venue { top: 50%; left: max(30%, calc(var(--edge) + min(25vw, 170px))); width: min(50%, 340px); }
@@ -672,29 +768,37 @@ address span { display: block; font-size: .85em; margin-top: .5em; font-style: n
   .gifts p, .action { margin-top: 8px; }
 }
 
-/* A compact reply card, leaving the sea and the table in view. */
-.card.reply { width: min(82%, 360px); padding: 26px 32px 28px; }
-.reply .engraving { width: 46px; margin-bottom: 4px; }
-.reply h2 { font-size: 27px; }
-.reply form { font-size: 16px; }
-.reply form > label, .reply fieldset, #party label { margin-top: 12px; }
-.reply input:not([type=radio]) { height: 30px; }
-.reply fieldset label { font-size: 15px; margin-top: 4px; }
-.reply .action { padding-block: 12px; margin-top: 20px; font-size: 12px; }
-@media (max-width: 700px) {
-  .card.reply { width: min(82%, 330px); padding: 20px 24px 24px; }
-  .reply .engraving { display: none; }
-  .reply h2 { font-size: 25px; }
-  .reply form > label, .reply fieldset, #party label { margin-top: 8px; }
-  .reply fieldset label { font-size: 14.5px; margin: 0 4px 0 0; }
-  .reply .action { padding-block: 14px; margin-top: 16px; }
-}
 @media (pointer: coarse) {
-  .reply input:not([type=radio]), .reply fieldset label, .text-button { min-height: 44px; }
-  .reply input:not([type=radio]) { font-size: 16px; }
+  .text-button { min-height: 44px; }
 }
-
+@media (max-height: 540px) {
+  .card.reply { width: min(90%, 420px); padding: 16px 25px; }
+  .reply h2 { font-size: 22px; }
+  .name-line, .reply fieldset, .reply .action { margin-top: 8px; }
+  .answers { margin-top: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Leave a view of the water and some tiles around the near edge of the table. */
+@media (min-height: 690px) {
+  #rsvp .scene:not(.keyboard-open) .reply {
+    --clearance: min(22dvh, calc(100dvh - 530px));
+    margin-bottom: var(--clearance);
+  }
+  /* Extend the card downwards without moving the choices under the pointer. */
+  #rsvp .scene:not(.keyboard-open) .reply:has(form:not([hidden]) #party:not([hidden])) {
+    margin-bottom: calc(var(--clearance) - 68px);
+  }
+}
+@media (aspect-ratio > 4/5) {
+  .table {
+    width: 84%;
+    left: 8%;
+    height: min(29vw, 39vh);
+    border-radius: 50% 50% 0 0 / 90% 90% 0 0;
+    overflow: hidden;
+  }
 }
