@@ -464,3 +464,76 @@ confirmation.querySelector('button').addEventListener('click', () => {
   form.hidden = false;
   form.elements.guest.focus({ preventScroll: true });
 });
+
+// The wrist leads each stroke. The tips trail on the downstroke and tuck
+// inward on recovery. Coordinates describe one wing, mirrored by the SVG.
+function animateGulls() {
+  const birds = [...document.querySelectorAll('.glider')].map((group, i) => ({
+    group, wing: group.querySelector('path'), phase: i * 2.3,
+    start: [2.4, .65, 4.1][i], duration: .8, beats: [2, 1, 2][i]
+  }));
+  const glide = [6,-7, 12,-8, 18,-10, 25,-8, 17,-8, 12,-6, 6,-4];
+  const raised = [5,-9, 10,-12, 16,-16, 20,-17, 15,-13, 11,-10, 6,-6];
+  const stroke = [
+    [0, raised],
+    [.24, [6,-3, 12,-3, 19,-4, 25,-8, 20,-2, 12,0, 6,0]],
+    [.47, [6,3, 11,5, 17,9, 20,14, 14,9, 10,7, 5,5]],
+    [.72, [5,-6, 10,-6, 16,-5, 20,2, 14,-3, 10,-3, 5,-3]],
+    [1, raised]
+  ];
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  function pose(bird, t) {
+    const progress = (t - bird.start) / bird.duration;
+    if (progress < -.32) return glide;
+    if (progress > bird.beats + .46) {
+      bird.start = t + 3 + Math.random() * 5;
+      bird.duration = .65 + Math.random() * .23;
+      bird.beats = Math.random() < .6 ? 1 : 2;
+      return glide;
+    }
+    if (progress < 0) return mix(glide, raised, 1 + progress / .32);
+    if (progress >= bird.beats) return mix(raised, glide, (progress - bird.beats) / .46);
+    const f = progress % 1;
+    const i = stroke.findIndex(([end]) => end > f);
+    const [from, a] = stroke[i - 1], [to, b] = stroke[i];
+    const u = (f - from) / (to - from);
+    // Carry velocity through the intermediate poses; ease only at the top.
+    const prev = stroke[i - 2]?.[1], next = stroke[i + 1]?.[1];
+    return mix(a, b, u * u * (3 - 2 * u)).map((value, k) => {
+      const incoming = prev ? (b[k] - prev[k]) / 2 : 0;
+      const outgoing = next ? (next[k] - a[k]) / 2 : 0;
+      return value + u * (1 - u) * ((1 - u) * incoming - u * outgoing);
+    });
+  }
+
+  let elapsed = 0, previous, request;
+  function fly(now) {
+    elapsed += Math.min((now - previous) / 1000, .08);
+    previous = now;
+    const t = elapsed;
+    for (const bird of birds) {
+      const p = bird.phase, wind = t * .32 + p * .24;
+      const x = 25 * Math.sin(t * .23 - .8) + 10 * Math.sin(wind);
+      const y = 5 * Math.sin(t * .53 + p) + 3 * Math.sin(wind);
+      const bank = 6 * Math.cos(wind) + 3 * Math.sin(t * .76 + p);
+      bird.group.setAttribute('transform', `translate(${x} ${y}) rotate(${bank})`);
+      const points = pose(bird, t);
+      if (points !== bird.lastPose) {
+        bird.wing.setAttribute('d', 'M0 0Q' + points.map((n,i) => i % 2 ? n : -n).join(' ') + ' 0 2Z');
+        bird.lastPose = points;
+      }
+    }
+    request = requestAnimationFrame(fly);
+  }
+  function syncFlight() {
+    cancelAnimationFrame(request);
+    if (reducedMotion.matches || document.hidden || !root.classList.contains('looking-up')) return;
+    previous = performance.now();
+    request = requestAnimationFrame(fly);
+  }
+  new MutationObserver(syncFlight).observe(root, { attributes: true, attributeFilter: ['class'] });
+  reducedMotion.addEventListener('change', syncFlight);
+  document.addEventListener('visibilitychange', syncFlight);
+  syncFlight();
+}
+animateGulls();
